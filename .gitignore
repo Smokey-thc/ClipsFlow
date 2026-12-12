@@ -1,0 +1,16 @@
+/target/
+/src-tauri/target/
+/server/target/
+/node_modules/
+/dist/
+/.cargo/
+/src-tauri/binaries/
+/publish.ps1
+
+*.key
+*.key.pub
+*.sig
+*.log
+.env
+.DS_Store
+Thumbs.db

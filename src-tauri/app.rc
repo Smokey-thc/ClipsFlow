@@ -1,0 +1,27 @@
+#include <winver.h>
+32512 ICON "@DIR@/icons/icon.ico"
+1 24 "@DIR@/app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @VER_COMMA@
+PRODUCTVERSION @VER_COMMA@
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040704b0"
+    BEGIN
+      VALUE "CompanyName", "Clips Flow"
+      VALUE "FileDescription", "Clips Flow"
+      VALUE "FileVersion", "@VER_STR@"
+      VALUE "ProductName", "Clips Flow"
+      VALUE "ProductVersion", "@VER_STR@"
+      VALUE "OriginalFilename", "Clips Flow.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x407, 1200
+  END
+END

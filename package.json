@@ -1,0 +1,13 @@
+{
+  "name": "lightclips",
+  "version": "0.5.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd src-tauri && cargo run",
+    "build": "cd src-tauri && cargo build --release",
+    "publish": "powershell -NoProfile -ExecutionPolicy Bypass -File publish.ps1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0"
+  }
+}
