@@ -4,24 +4,61 @@
 
 <p align="center"><b><a href="https://clips.smokey.gripe">Website & Download</a></b></p>
 
-A lightweight game clip recorder for Windows, written in Rust. Keeps a replay buffer in the background and saves the last few minutes with one key — no FFmpeg, no browser engine, no account, no ads.
+A lightweight game clip recorder for Windows, written in Rust. It keeps a replay buffer running in the background and saves the last few minutes with one key — no FFmpeg, no browser engine, no account, no ads, no tracking.
 
-The UI is drawn directly with egui, capture runs on the GPU, and encoding uses the hardware encoder of your graphics card (NVENC, AMD AMF or Media Foundation). Idle, the app sits at around 90 MB RAM.
+Every frame stays on the GPU from capture to encoder: Windows Graphics Capture → D3D11 shader → hardware H.264 encoder → ring buffer on the SSD. Saving a clip just writes the already-encoded packets into an MP4, so a clip is ready in under a second and the game never stutters. The whole app is a single ~6 MB `.exe`.
 
 ## Features
 
-- **Replay buffer** — records continuously to a ring buffer on disk; press a key to save the last 15 s up to 5 min
-- **Temp clips** — a second hotkey (default `Shift+F8`) saves a clip that deletes itself after 24 hours; pin it with a right-click if you want to keep it
-- **Automatic game detection** — Steam, Epic, the Windows game list, Riot, Roblox and Minecraft; a game only counts while its window is in front, everything else is saved as *Desktop*
-- **Real game icons** — pulled straight from the game's `.exe` (or its window) and shown in the sidebar
-- **Per-game profiles** — FPS (30 – 240 or custom), quality, resolution and "game window only" per game
-- **Game window only** — capture just the game window, so Discord, notifications and overlays stay out
-- **Separate audio tracks** — mix, game and mic as their own tracks in the MP4
-- **Mic noise suppression** — RNNoise (pure Rust) plus a high-pass and an optional voice gate, light enough to run all the time
-- **Clip library** — search, favourites, trim with a real waveform, rename, share links
-- **Share server (optional)** — self-hosted upload server with per-user quota, link pages and a download page
-- **Auto updates** — signed with minisign, checked on start and every 6 hours
-- **Overlay & sound feedback** — small on-screen confirmation and a configurable sound when a clip is saved
+### Recording
+- **Replay buffer** — saves the last 15 s, 30 s, 1 min, 2 min or 5 min after the moment happened
+- **Temp clips** — a second hotkey (default `Shift+F8`) saves a clip that deletes itself after 24 hours, for moments you only want to show a friend; right-click → *Keep* to make it permanent
+- **Up to 240 FPS** — 30, 60, 120, 165, 240 or any custom value
+- **Quality presets** — from *Small* to *Lossless*; variable bitrate, so quiet scenes take almost no space and action gets what it needs
+- **Hardware encoding** — NVIDIA NVENC, AMD AMF and Intel Quick Sync via Media Foundation, picked automatically so the CPU stays free for the game
+- **Game window only** — capture just the game instead of the whole monitor, so Discord, notifications and pop-ups never end up in a clip
+- **Multi-monitor** — choose which screen is recorded
+- **Stretched resolution** — playing 4:3 stretched? Clips are scaled to full screen with Lanczos filtering and sharpening
+- **Buffer only while gaming** — no game, no recording, zero load
+- **Buffer on/off hotkey** — pause recording with a key
+
+### Games
+- **Automatic game detection** — scans Steam, Epic Games, Riot, Roblox, Minecraft and the Windows game list, so every installed game is known
+- **Foreground check** — a game only counts while its window is in front; anything else is saved as *Desktop*
+- **Real game icons** — extracted straight from the game's `.exe` (or its window) and shown in the sidebar
+- **Per-game profiles** — every game gets its own FPS, quality, clip length, "game window only", audio tracks, input overlay and facecam; Clips Flow switches automatically when the game starts
+
+### Audio
+- **Game + mic** — system audio via WASAPI loopback, mic mixed in, both with their own volume and a live level meter
+- **Separate audio tracks** — track 1 game + mic, track 2 game only, track 3 mic only — ready for Premiere or DaVinci Resolve
+- **Mic noise suppression** — RNNoise (pure Rust) plus a high-pass filter and an optional voice gate; removes fans, hum and keyboard noise at almost no CPU cost
+- **Device handling** — follows the Windows default device and reconnects when a headset is plugged in or out
+
+### In the clip
+- **Keyboard & mouse overlay** — WASD, C, V, Space, Shift, Ctrl, Alt and mouse buttons light up live, plus a wheel that shows mouse movement; three styles (Neon HUD, Glass keyboard, Streamer keys) and six positions
+- **Facecam** — webcam in a corner of the clip, round or square, with Neon, HUD or Clean frame; the camera is only on while the feature is enabled
+
+### Clip library
+- **Browse** — grid with thumbnails, sorted by game in the sidebar; search, sort by newest, oldest, largest or longest
+- **Favourites** — mark clips; favourite temp clips are kept automatically
+- **Built-in player** — hardware-decoded playback right in the app
+- **Trim** — drag the handles on a timeline with the real audio waveform; trimmed clips keep their original date
+- **Rename, delete, show in folder** — from the right-click menu; select several clips to delete them at once
+- **Share links** — right-click → *Create link*: the clip is uploaded and the link plays directly in Discord and other chats
+
+### App
+- **Tiny footprint** — the replay buffer lives on the SSD, not in RAM; with the window closed nothing is drawn at all
+- **Tray & autostart** — starts with Windows, optionally minimized to the tray
+- **Global hotkeys** — freely assignable, with conflict check
+- **Feedback** — a short sound (five built-in or your own file) and a small transparent overlay when a clip is saved; the overlay never shows up in your clips
+- **Auto updates** — checked on start and every 6 hours, signature verified with minisign before installing
+- **Self-installing** — the setup is the app itself; uninstall from *Apps & features*
+
+### Share server (optional)
+- Small self-hosted server written in Rust (axum)
+- Per-user access keys and storage quota
+- Chunked uploads, clip pages with video embeds for Discord
+- Hosts the download page and the update feed for the app
 
 Windows 10 / 11 only — capture uses Windows.Graphics.Capture and the encoders are Windows APIs.
 
