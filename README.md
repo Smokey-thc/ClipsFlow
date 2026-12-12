@@ -1,4 +1,8 @@
-# Clips Flow
+<p align="center"><img src="ui/logo.png" width="96" alt=""></p>
+
+<h1 align="center">Clips Flow</h1>
+
+<p align="center"><b><a href="https://clips.smokey.gripe">Website & Download</a></b></p>
 
 A lightweight game clip recorder for Windows, written in Rust. Keeps a replay buffer in the background and saves the last few minutes with one key — no FFmpeg, no browser engine, no account, no ads.
 
@@ -23,7 +27,7 @@ Windows 10 / 11 only — capture uses Windows.Graphics.Capture and the encoders 
 
 ## Install
 
-Download the latest `ClipsFlow-Setup.exe` from the releases page and run it. The setup is the app itself: it copies itself to `%LOCALAPPDATA%\Clips Flow`, adds a Start menu entry and starts.
+Download `ClipsFlow-Setup.exe` from **[clips.smokey.gripe](https://clips.smokey.gripe)** and run it. The setup is the app itself: it copies itself to `%LOCALAPPDATA%\Clips Flow`, adds a Start menu entry and starts.
 
 Default hotkeys:
 
