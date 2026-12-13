@@ -1035,8 +1035,15 @@ impl App {
             0 => {
                 STAGE.store(1, Ordering::SeqCst);
                 self.hide_window(ctx);
+                if std::env::var("LC_SPAM_REPAINT").is_ok() {
+                    let c = ctx.clone();
+                    std::thread::spawn(move || loop {
+                        c.request_repaint();
+                        std::thread::sleep(Duration::from_millis(1));
+                    });
+                }
                 std::thread::spawn(|| {
-                    std::thread::sleep(Duration::from_millis(1500));
+                    std::thread::sleep(Duration::from_millis(std::env::var("LC_HIDE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(1500)));
                     STAGE.store(2, Ordering::SeqCst);
                     let h = WIN.load(Ordering::SeqCst) as windows_sys::Win32::Foundation::HWND;
                     unsafe { windows_sys::Win32::UI::WindowsAndMessaging::ShowWindow(h, windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE) };
@@ -1244,6 +1251,20 @@ impl eframe::App for App {
         }
         self.handle_msgs(ctx);
         self.sync_core();
+        if (self.shot.is_none() || std::env::var("LC_HIDE_TEST").is_ok()) && (window_hidden() || window_minimized()) {
+            self.toast = None;
+            static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+            let mut last = LAST.lock().unwrap();
+            if let Some(t) = *last {
+                let gap = Duration::from_millis(250);
+                if t.elapsed() < gap {
+                    std::thread::sleep(gap - t.elapsed());
+                }
+            }
+            *last = Some(Instant::now());
+            ctx.request_repaint_after(Duration::from_millis(500));
+            return;
+        }
         if let Some((dir, k, _, _)) = self.shot.clone() {
             let tag = if k >= SHOT_PLAN.len() { if self.view == View::Clip { "z-abspielen" } else { "z-uebersicht" } } else { SHOT_PLAN[k] };
             if let Some(cpu) = frame.info().cpu_usage {
@@ -1360,6 +1381,11 @@ pub fn show_native() -> bool {
         SetForegroundWindow(hwnd);
     }
     true
+}
+
+pub fn window_minimized() -> bool {
+    let h = WIN.load(Ordering::SeqCst);
+    h != 0 && unsafe { windows_sys::Win32::UI::WindowsAndMessaging::IsIconic(h as _) } != 0
 }
 
 pub fn window_hidden() -> bool {

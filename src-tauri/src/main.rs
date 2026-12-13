@@ -146,6 +146,10 @@ fn main() {
         let mut sys = sysinfo::System::new();
         let t = std::time::Instant::now();
         out.push(format!("läuft gerade: {:?} ({} ms)", games::detect_pid(&mut sys).map(|(g, p)| (g.name, p)), t.elapsed().as_millis()));
+        for pid in args.iter().skip(i + 2).filter_map(|a| a.parse::<u32>().ok()) {
+            let t = std::time::Instant::now();
+            out.push(format!("pid {pid}: Spiel {:?} ({} ms)", games::game_of_pid(pid).map(|g| g.name), t.elapsed().as_millis()));
+        }
         let _ = std::fs::write(args.get(i + 1).cloned().unwrap_or_else(|| "games.txt".into()), out.join("\n"));
         return;
     }

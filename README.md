@@ -47,7 +47,7 @@ Every frame stays on the GPU from capture to encoder: Windows Graphics Capture �
 - **Share links** — right-click → *Create link*: the clip is uploaded and the link plays directly in Discord and other chats
 
 ### App
-- **Tiny footprint** — the replay buffer lives on the SSD, not in RAM; with the window closed nothing is drawn at all
+- **Tiny footprint** — the replay buffer lives on the SSD, not in RAM; with the window in the tray nothing is drawn and the UI thread sleeps (~0 % CPU)
 - **Tray & autostart** — starts with Windows, optionally minimized to the tray
 - **Global hotkeys** — freely assignable, with conflict check
 - **Feedback** — a short sound (five built-in or your own file) and a small transparent overlay when a clip is saved; the overlay never shows up in your clips
@@ -142,6 +142,7 @@ src-tauri/src/
 ├── native/          # capture (WGC), D3D11 shaders, H.264 / AAC encoders, MP4 muxer, ring buffer
 └── ui/              # egui interface, video player, clip editor
 server/              # share server (axum)
+src-tauri/vendor/eframe/  # eframe 0.31.1 with a fix: no busy loop while the window is hidden in the tray
 ```
 
 ## License

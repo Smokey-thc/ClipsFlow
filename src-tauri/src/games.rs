@@ -117,6 +117,18 @@ pub fn detect_pid(sys: &mut System) -> Option<(Game, u32)> {
         .map(|(g, _, pid)| (g, pid))
 }
 
+pub fn game_of_pid(pid: u32) -> Option<Game> {
+    let mut sys = System::new();
+    let id = sysinfo::Pid::from_u32(pid);
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[id]),
+        true,
+        ProcessRefreshKind::nothing().with_cmd(UpdateKind::Always).with_exe(UpdateKind::Always),
+    );
+    let p = sys.process(id)?;
+    match_process(p).or_else(|| match_installed(p, &installed()))
+}
+
 #[derive(Clone)]
 pub struct Installed {
     pub game: Game,

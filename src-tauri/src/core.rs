@@ -268,7 +268,7 @@ impl Core {
                     let now = found.map(|(g, _)| g);
                     {
                         let mut pid = self.game_pid.lock().unwrap();
-                        let alive = *pid != 0 && sys.process(sysinfo::Pid::from_u32(*pid)).is_some();
+                        let alive = *pid != 0 && sys.process(sysinfo::Pid::from_u32(*pid)).is_some() && crate::native::capture::has_window(*pid);
                         if !(now == last && now.is_some() && alive) {
                             *pid = found.map(|(_, p)| p).unwrap_or(0);
                         }
@@ -308,9 +308,17 @@ impl Core {
         let mut game = *self.game.lock().unwrap();
         let rec = self.recorder.lock().unwrap();
         let r = rec.as_ref().ok_or("Der Replay-Puffer läuft gerade nicht.")?;
-        if game.is_some() && r.cfg.game_pid == 0 {
+        if let (Some(g), 0) = (game, r.cfg.game_pid) {
             let pid = *self.game_pid.lock().unwrap();
-            if pid != 0 && crate::native::capture::foreground_pid() != Some(pid) {
+            let fg = crate::native::capture::foreground_pid();
+            let ours = fg == Some(std::process::id());
+            let in_game = match fg {
+                Some(f) if f == pid => true,
+                Some(f) => !ours && games::game_of_pid(f).is_some_and(|x| x.id == g.id),
+                None => true,
+            };
+            if !in_game {
+                rlog(&format!("Clip als Desktop: Vordergrund-Prozess {fg:?} gehört nicht zu {} (pid {pid})", g.name));
                 game = None;
             }
         }

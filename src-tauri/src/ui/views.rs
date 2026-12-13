@@ -1423,20 +1423,22 @@ fn tab_keys(app: &mut App, ui: &mut Ui) {
                     clear = Some(field);
                 }
                 let recording = rec == Some(field);
-                let label_w = if recording { 220.0 } else if val.is_empty() { 120.0 } else { keycaps_width(ui, val, false) + 24.0 };
-                let (r, resp) = ui.allocate_exact_size(Vec2::new(label_w.max(90.0), 36.0), Sense::click());
+                let label_w = if recording { 230.0 } else if val.is_empty() { 150.0 } else { keycaps_width(ui, val, true) + 28.0 };
+                let (r, resp) = ui.allocate_exact_size(Vec2::new(label_w.max(96.0), 42.0), Sense::click());
                 let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Klicken zum Ändern");
                 let p = ui.painter();
                 if recording {
                     p.rect(r, cr(10.0), alpha(ACCENT, 0.15), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
                     p.text(r.center(), Align2::CENTER_CENTER, "Taste drücken … (Esc = Abbruch)", font(12.5, W::Semi), TEXT);
                 } else {
-                    p.rect(r, cr(10.0), white(if resp.hovered() { 0.08 } else { 0.04 }), Stroke::new(1.0, line2()), StrokeKind::Inside);
+                    let hov = resp.hovered();
                     if val.is_empty() {
-                        p.text(r.center(), Align2::CENTER_CENTER, "Keins – klicken", font(12.5, W::Regular), TEXT3);
+                        p.rect(r, cr(10.0), alpha(ACCENT, if hov { 0.16 } else { 0.08 }), Stroke::new(1.0, alpha(ACCENT, if hov { 0.9 } else { 0.55 })), StrokeKind::Inside);
+                        p.text(r.center(), Align2::CENTER_CENTER, "+  Taste festlegen", font(13.0, W::Semi), TEXT);
                     } else {
-                        let kw = keycaps_width(ui, val, false);
-                        keycaps(ui, Pos2::new(r.center().x - kw / 2.0, r.center().y), val, false, false);
+                        p.rect(r, cr(10.0), if hov { Color32::from_rgb(38, 38, 44) } else { SOLID2 }, Stroke::new(1.0, if hov { alpha(ACCENT, 0.7) } else { Color32::from_rgb(58, 58, 66) }), StrokeKind::Inside);
+                        let kw = keycaps_width(ui, val, true);
+                        keycaps(ui, Pos2::new(r.center().x - kw / 2.0, r.center().y), val, true, false);
                     }
                 }
                 if resp.clicked() {

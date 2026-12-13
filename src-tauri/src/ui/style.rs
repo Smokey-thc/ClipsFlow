@@ -405,10 +405,8 @@ pub fn keycaps(ui: &Ui, pos: Pos2, combo: &str, large: bool, on_primary: bool) -
         let r = Rect::from_min_size(Pos2::new(x, pos.y - h / 2.0), Vec2::new(w, h));
         let (bg, border, fg) = if on_primary {
             (Color32::from_black_alpha(56), white(0.2), Color32::WHITE)
-        } else if large {
-            (white(0.1), line2(), TEXT)
         } else {
-            (white(0.06), line2(), TEXT2)
+            (Color32::from_rgb(46, 46, 52), Color32::from_rgb(78, 78, 88), TEXT)
         };
         p.rect(r, cr(6.0), bg, Stroke::new(1.0, border), StrokeKind::Inside);
         p.line_segment([r.left_bottom() + Vec2::new(4.0, -0.5), r.right_bottom() + Vec2::new(-4.0, -0.5)], Stroke::new(1.5, border));
