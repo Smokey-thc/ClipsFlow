@@ -14,6 +14,15 @@ pub mod rawmouse;
 pub mod amf;
 pub mod diag;
 pub mod amf_enc;
+pub mod bench;
+
+pub struct Totals {
+    pub encoded: std::sync::atomic::AtomicU64,
+    pub dropped: std::sync::atomic::AtomicU64,
+    pub bytes: std::sync::atomic::AtomicU64,
+}
+
+pub static TOTALS: Totals = Totals { encoded: std::sync::atomic::AtomicU64::new(0), dropped: std::sync::atomic::AtomicU64::new(0), bytes: std::sync::atomic::AtomicU64::new(0) };
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -609,6 +618,7 @@ fn session(
                     }
                 }
                 bytes += p.data.len() as u64;
+                TOTALS.bytes.fetch_add(p.data.len() as u64, Ordering::Relaxed);
                 window.push_back((Instant::now(), p.data.len() as u64));
                 r.push(ring::VIDEO, &p).map_err(|e| format!("Puffer schreiben: {e}"))?;
             }
@@ -618,6 +628,7 @@ fn session(
         if n > clock.last_n {
             if n > clock.last_n + 1 && clock.last_n >= 0 {
                 dropped += (n - clock.last_n - 1) as u64;
+                TOTALS.dropped.fetch_add((n - clock.last_n - 1) as u64, Ordering::Relaxed);
             }
             clock.last_n = n;
             if let Some(f) = cap_.latest(log) {
@@ -646,12 +657,17 @@ fn session(
                         };
                         if pushed {
                             encoded += 1;
+                            TOTALS.encoded.fetch_add(1, Ordering::Relaxed);
                             pending_since_output += 1;
                         } else {
                             dropped += 1;
+                            TOTALS.dropped.fetch_add(1, Ordering::Relaxed);
                         }
                     }
-                    None => dropped += 1,
+                    None => {
+                        dropped += 1;
+                        TOTALS.dropped.fetch_add(1, Ordering::Relaxed);
+                    }
                 }
             }
         }

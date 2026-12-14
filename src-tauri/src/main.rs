@@ -137,6 +137,18 @@ fn main() {
         let _ = std::fs::write(args.get(i + 1).cloned().unwrap_or_else(|| "icons.txt".into()), out.join("\n"));
         return;
     }
+    if let Some(i) = args.iter().position(|a| a == "--bench") {
+        native::encoder::mf_startup();
+        let st = std::sync::Arc::new(std::sync::Mutex::new(native::bench::State::default()));
+        native::bench::run(&st, &settings::read(), 0);
+        let st = st.lock().unwrap();
+        let mut out: Vec<String> = st.results.iter().map(|o| format!("{:<11} {}x{} @{} Q{}: {:.1} FPS, {:.1}% aus, CPU {:.1}%, GPU {:?}, Enc {:?}, {:.1} Mbit/s, smooth {} {:?}", o.preset.name, o.out.w, o.out.h, o.preset.fps, o.preset.quality, o.fps, o.drop_pct, o.cpu_pct, o.gpu_pct.map(|v| (v * 10.0).round() / 10.0), o.enc_pct.map(|v| v.round()), o.mbit, o.smooth(), o.error)).collect();
+        out.push(format!("Empfohlen: {:?}", st.recommended.map(|i| st.results[i].preset.name)));
+        if let Some(f) = args.get(i + 1) {
+            let _ = std::fs::write(f, out.join("\n"));
+        }
+        return;
+    }
     if let Some(i) = args.iter().position(|a| a == "--games-test") {
         let t = std::time::Instant::now();
         let inst = games::installed();

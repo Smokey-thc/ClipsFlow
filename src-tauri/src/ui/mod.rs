@@ -201,6 +201,7 @@ pub struct App {
     pub volume: u32,
     pub cameras: Option<Vec<String>>,
     pub diag: Option<Arc<Mutex<String>>>,
+    pub bench: Option<Arc<Mutex<crate::native::bench::State>>>,
     shot: Option<(PathBuf, usize, Instant, bool)>,
 }
 
@@ -334,6 +335,7 @@ impl App {
             volume: 100,
             cameras: None,
             diag: None,
+            bench: None,
             shot: SHOT_DIR.lock().unwrap().clone().map(|d| (d, 0, Instant::now(), false)),
         };
         app.load_clips();
@@ -710,6 +712,7 @@ impl App {
                     }
                 }
                 Event::Toast { title, sub, err } => self.toast(title, sub, err),
+                Event::SettingsChanged => self.settings = core().settings(),
             }
         }
         if let Some((what, rx)) = &self.pick {
@@ -1130,7 +1133,15 @@ impl App {
                         ctx.data_mut(|d| d.insert_temp(egui::Id::new(("fps_custom", format!("prof-{id}").as_str())), true));
                     }
                 }
-                "set-rec" => { self.show(View::Settings); self.stab = STab::Rec; }
+                "set-rec" => {
+                    self.show(View::Settings);
+                    self.stab = STab::Rec;
+                    if std::env::var("LC_SHOT_BENCH").is_ok() && self.bench.is_none() {
+                        let st = Arc::new(Mutex::new(crate::native::bench::State::default()));
+                        self.bench = Some(st.clone());
+                        std::thread::spawn(move || crate::core::benchmark(st));
+                    }
+                }
                 "set-audio" => self.stab = STab::Audio,
                 "set-feedback" => self.stab = STab::Feedback,
                 "set-keys" => self.stab = STab::Keys,
@@ -1143,7 +1154,8 @@ impl App {
             }
         }
         let wait = if SHOT_PLAN[k] == "clip" { 2500 } else if k == 0 { 2500 } else { 900 };
-        if !asked && at.elapsed() > Duration::from_millis(wait) {
+        let busy = self.bench.as_ref().is_some_and(|b| !b.lock().unwrap().done);
+        if !asked && !busy && at.elapsed() > Duration::from_millis(wait) {
             if std::env::var("LC_SHOT_NOSHOT").is_ok() {
                 self.shot = Some((dir, k + 1, Instant::now(), false));
                 return;

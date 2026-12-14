@@ -45,6 +45,9 @@ pub struct Settings {
     pub cam_style: u32,
     pub audio_tracks: bool,
     pub capture_game: bool,
+    pub max_height: u32,
+    pub auto_quality: bool,
+    pub auto_key: String,
     pub profiles: std::collections::BTreeMap<String, GameProfile>,
 }
 
@@ -124,6 +127,9 @@ impl Default for Settings {
             cam_style: 1,
             audio_tracks: false,
             capture_game: false,
+            max_height: 0,
+            auto_quality: true,
+            auto_key: String::new(),
             profiles: Default::default(),
         }
     }
@@ -153,6 +159,9 @@ impl Settings {
         }
         self.bitrate = self.bitrate.clamp(5, 100);
         self.quality = self.quality.clamp(14, 30);
+        if ![0, 720, 1080, 1440].contains(&self.max_height) {
+            self.max_height = 0;
+        }
         if self.engine != "native" {
             self.engine = "ffmpeg".into();
         }

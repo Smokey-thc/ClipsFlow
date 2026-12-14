@@ -1139,6 +1139,7 @@ pub fn settings(app: &mut App, ui: &mut Ui) {
 }
 
 fn tab_rec(app: &mut App, ui: &mut Ui) {
+    bench_card(app, ui);
     let s = app.settings.clone();
     let grad = app.grad.clone();
     let mut act: Vec<Box<dyn FnOnce(&mut Settings)>> = Vec::new();
@@ -1186,9 +1187,29 @@ fn tab_rec(app: &mut App, ui: &mut Ui) {
             }
         });
         divider(ui);
+        let base = crate::native::bench::base_res(&s);
+        let res_opts: Vec<u32> = [0u32, 1440, 1080, 720].into_iter().filter(|&h| h == 0 || h < base.h).collect();
+        if res_opts.len() > 1 {
+            let now = crate::native::bench::scaled(base, s.max_height).unwrap_or(base);
+            setting_row(ui, "Auflösung", &format!("Clips in {}×{} · weniger Auflösung = weniger Last und kleinere Dateien", now.w, now.h), false, true, |ui| {
+                let labels: Vec<String> = res_opts.iter().map(|&h| if h == 0 { format!("Voll ({}p)", base.h) } else { format!("{h}p") }).collect();
+                let cur = res_opts.iter().position(|&h| crate::native::bench::scaled(base, h) == crate::native::bench::scaled(base, s.max_height));
+                if let Some(i) = segmented(ui, &labels, cur) {
+                    let v = res_opts[i];
+                    act.push(Box::new(move |s| {
+                        s.max_height = v;
+                        s.auto_quality = false;
+                    }));
+                }
+            });
+            divider(ui);
+        }
         setting_row(ui, "Bildrate", "Standard für alle Spiele · pro Spiel änderbar unter „Spielprofile“ · mehr FPS = mehr Grafiklast", false, true, |ui| {
             if let Some(v) = fps_picker(ui, "global", s.fps) {
-                act.push(Box::new(move |s| s.fps = v));
+                act.push(Box::new(move |s| {
+                    s.fps = v;
+                    s.auto_quality = false;
+                }));
             }
         });
         divider(ui);
@@ -1196,7 +1217,10 @@ fn tab_rec(app: &mut App, ui: &mut Ui) {
             let labels: Vec<String> = QUALITY.iter().map(|q| q.1.to_string()).collect();
             if let Some(i) = segmented(ui, &labels, QUALITY.iter().position(|q| q.0 == s.quality)) {
                 let v = QUALITY[i].0;
-                act.push(Box::new(move |s| s.quality = v));
+                act.push(Box::new(move |s| {
+                    s.quality = v;
+                    s.auto_quality = false;
+                }));
             }
         });
         divider(ui);
@@ -1218,6 +1242,173 @@ fn tab_rec(app: &mut App, ui: &mut Ui) {
     });
     for a in act {
         app.save(a);
+    }
+}
+
+fn est_mbit(o: &crate::native::bench::Outcome) -> f64 {
+    let q = match o.preset.quality {
+        q if q <= 15 => 36.0,
+        16..=17 => 26.0,
+        _ => 16.0,
+    };
+    q * ((o.out.w * o.out.h) as f64 / (1920.0 * 1080.0)).powf(0.75) * (o.preset.fps as f64 / 60.0).powf(0.6)
+}
+
+fn bench_card(app: &mut App, ui: &mut Ui) {
+    use crate::native::bench;
+    if app.bench.is_none() {
+        app.bench = core().last_bench.lock().unwrap().clone();
+    }
+    let state = app.bench.clone();
+    let auto = app.settings.auto_quality;
+    let mut auto_toggle = false;
+    let running = state.as_ref().is_some_and(|s| !s.lock().unwrap().done);
+    let mut start = false;
+    let mut apply: Option<bench::Preset> = None;
+    settings_card(ui, "Beste Einstellungen finden", true, |ui| {
+        let adesc = if auto {
+            "Clips Flow testet deinen PC einmal von selbst und nimmt die beste Qualität, die ihn kaum belastet. Neuer Test, wenn sich Grafikkarte oder Monitor ändern – nie während du spielst."
+        } else {
+            "Aus – deine eigenen Werte gelten. Einschalten testet sofort und stellt alles optimal ein."
+        };
+        setting_row(ui, "Automatisch beste Qualität", adesc, false, true, |ui| {
+            if toggle(ui, auto, &app.grad).clicked() && !running {
+                auto_toggle = true;
+            }
+        });
+        divider(ui);
+        let desc = "Testet drei Stufen mit deiner echten Aufnahme und zeigt, was sie deinen PC kosten. Am genauesten, wenn dein Spiel nebenbei läuft. Der Clip-Puffer pausiert dafür kurz.";
+        setting_row(ui, "Leistungstest (ca. 20 s)", desc, false, true, |ui| {
+            if running {
+                let (step, p) = state.as_ref().map(|s| {
+                    let s = s.lock().unwrap();
+                    (s.step.clone(), s.progress)
+                }).unwrap_or_default();
+                let (r, _) = ui.allocate_exact_size(Vec2::new(220.0, 34.0), Sense::hover());
+                ui.painter().text(Pos2::new(r.left(), r.top() + 7.0), Align2::LEFT_CENTER, step, font(12.0, W::Semi), TEXT2);
+                let bar = Rect::from_min_size(Pos2::new(r.left(), r.bottom() - 8.0), Vec2::new(r.width(), 6.0));
+                ui.painter().rect_filled(bar, cr(3.0), white(0.08));
+                let fill = Rect::from_min_size(bar.min, Vec2::new(bar.width() * p.clamp(0.02, 1.0), bar.height()));
+                grad_rect(ui.painter(), fill, 3.0, &app.grad, Color32::WHITE);
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+            } else {
+                let label = if state.is_some() { "Nochmal testen" } else { "Test starten" };
+                if button(ui, ButtonSpec::new(label).icon("refresh").kind(if state.is_some() { Btn::Ghost } else { Btn::Primary }).small(), &app.grad).clicked() {
+                    start = true;
+                }
+            }
+        });
+        let Some(st) = state.as_ref() else { return };
+        let st = st.lock().unwrap();
+        if st.results.is_empty() {
+            return;
+        }
+        ui.add_space(6.0);
+        let gap = 12.0;
+        let w = ui.available_width();
+        let cw = (w - gap * 2.0) / 3.0;
+        let ch = 244.0;
+        let (area, _) = ui.allocate_exact_size(Vec2::new(w, ch), Sense::hover());
+        let presets = bench::presets(&app.settings);
+        for (k, p) in presets.iter().enumerate() {
+            let r = Rect::from_min_size(Pos2::new(area.left() + k as f32 * (cw + gap), area.top()), Vec2::new(cw, ch));
+            let res = st.results.get(k);
+            let p = &res.map(|o| o.preset).unwrap_or(*p);
+            let rec = st.done && st.recommended == Some(k);
+            let active = bench::matches(&app.settings, p);
+            let pt = ui.painter();
+            pt.rect(r, cr(14.0), if rec { Color32::from_rgb(38, 26, 52) } else { Color32::from_rgb(28, 28, 32) }, Stroke::new(1.0, if rec { alpha(ACCENT, 0.6) } else { line() }), StrokeKind::Inside);
+            let x = r.left() + 16.0;
+            let mut y = r.top() + 22.0;
+            pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, p.name, font(16.0, W::Black), TEXT);
+            if rec {
+                let f = font(10.0, W::Black);
+                let tw = text_w(ui, "EMPFOHLEN", &f) + 14.0;
+                let br = Rect::from_min_size(Pos2::new(r.right() - 14.0 - tw, y - 10.0), Vec2::new(tw, 20.0));
+                grad_rect(pt, br, 10.0, &app.grad, Color32::WHITE);
+                pt.text(br.center(), Align2::CENTER_CENTER, "EMPFOHLEN", f, Color32::WHITE);
+            }
+            y += 20.0;
+            pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, p.desc, font(11.5, W::Regular), TEXT3);
+            y += 20.0;
+            let out = res.map(|o| o.out).unwrap_or_else(|| bench::scaled(bench::base_res(&app.settings), p.max_height).unwrap_or(bench::base_res(&app.settings)));
+            pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, format!("{}p · {} FPS · {}", out.h, p.fps, quality_name(p.quality)), font(12.5, W::Semi), TEXT2);
+            y += 14.0;
+            pt.line_segment([Pos2::new(x, y), Pos2::new(r.right() - 16.0, y)], Stroke::new(1.0, line()));
+            y += 16.0;
+            let row = |y: f32, k: &str, v: String, c: Color32| {
+                pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, k, font(12.0, W::Regular), TEXT3);
+                pt.text(Pos2::new(r.right() - 16.0, y), Align2::RIGHT_CENTER, v, font(12.0, W::Semi), c);
+            };
+            match res {
+                None => {
+                    let t = if running { "wird getestet …" } else { "–" };
+                    pt.text(Pos2::new(x, y + 20.0), Align2::LEFT_CENTER, t, font(12.0, W::Regular), TEXT3);
+                }
+                Some(o) if o.error.is_some() => {
+                    pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, "Läuft nicht auf deinem PC", font(12.0, W::Semi), DANGER);
+                    let e = ellipsize(ui, o.error.as_deref().unwrap_or(""), &font(11.0, W::Regular), cw - 32.0);
+                    pt.text(Pos2::new(x, y + 18.0), Align2::LEFT_CENTER, e, font(11.0, W::Regular), TEXT3);
+                }
+                Some(o) => {
+                    let smooth = o.smooth();
+                    row(y, "Bildrate", format!("{:.0} / {} {}", o.fps.min(p.fps as f64), p.fps, if smooth { "✓" } else { "· ruckelt" }), if smooth { GREEN } else { DANGER });
+                    row(y + 20.0, "CPU", if o.cpu_pct < 1.0 { "unter 1 %".into() } else { format!("{:.0} %", o.cpu_pct) }, TEXT);
+                    let g = o.gpu_pct.map(|v| if v < 1.0 { "unter 1 %".to_string() } else { format!("{v:.0} %") }).unwrap_or_else(|| "–".into());
+                    row(y + 40.0, "Grafikkarte (Spiel)", g, TEXT);
+                    if let Some(e) = o.enc_pct.filter(|e| *e > 0.0) {
+                        row(y + 60.0, "Video-Chip", format!("{e:.0} %"), if e > 85.0 { DANGER } else { TEXT });
+                    }
+                    let mb = if st.with_game.is_some() { o.mbit.max(1.0) } else { est_mbit(o) } * 60.0 / 8.0;
+                    row(y + 80.0, "Größe", format!("ca. {:.0} MB/min", (mb / 10.0).round() * 10.0), TEXT);
+                }
+            }
+            let br = Rect::from_min_size(Pos2::new(x, r.bottom() - 44.0), Vec2::new(cw - 32.0, 32.0));
+            if active {
+                pt.rect(br, cr(9.0), alpha(GREEN, 0.10), Stroke::new(1.0, alpha(GREEN, 0.4)), StrokeKind::Inside);
+                pt.text(br.center(), Align2::CENTER_CENTER, "✓ Aktiv", font(12.5, W::Semi), GREEN);
+            } else if st.done && res.is_some_and(|o| o.error.is_none()) {
+                let resp = ui.interact(br, ui.id().with(("bench_apply", k)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                paint_button(ui, br, &resp, &ButtonSpec::new("Übernehmen").kind(if rec { Btn::Primary } else { Btn::Normal }).small(), &app.grad);
+                if resp.clicked() {
+                    apply = Some(*p);
+                }
+            }
+        }
+        ui.add_space(8.0);
+        let note = match (&st.with_game, st.done) {
+            (Some(g), _) => format!("Gemessen mit {g} im Hintergrund."),
+            (None, true) => "Kein Spiel lief beim Test – Größe ist geschätzt. „Grafikkarte (Spiel)“ = was deinem Spiel an Leistung fehlt, der Video-Chip ist ein extra Bauteil und kostet keine FPS.".into(),
+            _ => String::new(),
+        };
+        if !note.is_empty() {
+            ui.label(rt(note, 11.5, W::Regular, TEXT3));
+        }
+        ui.add_space(6.0);
+    });
+    if auto_toggle {
+        let on = !auto;
+        app.save(move |s| {
+            s.auto_quality = on;
+            s.auto_key.clear();
+        });
+        start = on;
+    }
+    if start {
+        let st = Arc::new(Mutex::new(bench::State { step: "Startet …".into(), ..Default::default() }));
+        app.bench = Some(st.clone());
+        std::thread::spawn(move || crate::core::benchmark(st));
+    }
+    if let Some(p) = apply {
+        if app.save(move |s| {
+            s.fps = p.fps;
+            s.quality = p.quality;
+            s.max_height = p.max_height;
+            s.auto_quality = false;
+        }) {
+            let extra = if app.settings.profiles.is_empty() { String::new() } else { " · Spielprofile behalten ihre eigenen Werte".into() };
+            app.toast(format!("„{}“ übernommen", p.name), format!("{} FPS, Qualität {}{extra}", p.fps, quality_name(p.quality)), false);
+        }
     }
 }
 

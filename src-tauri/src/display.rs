@@ -162,6 +162,19 @@ pub fn info_of(device: &str) -> DisplayInfo {
     DisplayInfo { native: m.as_ref().and_then(|m| m.native), desktop: m.map(|m| m.res).unwrap_or(Res { w: 1920, h: 1080 }) }
 }
 
+pub fn refresh_of(device: &str) -> u32 {
+    use windows_sys::Win32::Graphics::Gdi::{EnumDisplaySettingsW, DEVMODEW, ENUM_CURRENT_SETTINGS};
+    let Some(m) = selected(device) else { return 60 };
+    let name: Vec<u16> = m.device.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut dm: DEVMODEW = unsafe { std::mem::zeroed() };
+    dm.dmSize = std::mem::size_of::<DEVMODEW>() as u16;
+    if unsafe { EnumDisplaySettingsW(name.as_ptr(), ENUM_CURRENT_SETTINGS, &mut dm) } != 0 && dm.dmDisplayFrequency > 1 {
+        dm.dmDisplayFrequency
+    } else {
+        60
+    }
+}
+
 pub fn stretch_target_of(device: &str) -> Option<Res> {
     selected(device).and_then(|m| m.native).map(|r| Res { w: r.w & !1, h: r.h & !1 })
 }

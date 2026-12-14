@@ -49,6 +49,19 @@ fn wide(s: &[u16]) -> String {
     String::from_utf16_lossy(&s[..s.iter().position(|&c| c == 0).unwrap_or(s.len())])
 }
 
+pub fn primary_name() -> String {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| unsafe {
+        CreateDXGIFactory1::<IDXGIFactory1>()
+            .ok()
+            .and_then(|f| f.EnumAdapters1(0).ok())
+            .and_then(|a| a.GetDesc1().ok())
+            .map(|d| wide(&d.Description))
+            .unwrap_or_default()
+    })
+    .clone()
+}
+
 pub fn log_adapters(log: &Log) {
     unsafe {
         let Ok(f) = CreateDXGIFactory1::<IDXGIFactory1>() else { return log.line("DXGI: Factory nicht erstellbar") };

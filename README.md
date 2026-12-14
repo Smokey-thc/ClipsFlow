@@ -11,9 +11,12 @@ Every frame stays on the GPU from capture to encoder: Windows Graphics Capture �
 ## Features
 
 ### Recording
+- **Best quality automatically** — on first start (and whenever the graphics card or monitor changes) Clips Flow runs a short test with the real recording pipeline while no game is running and picks the best settings that stay under 5 % CPU and GPU load; no knowledge needed
+- **Performance test** — run it yourself any time: three tiers (*Performance*, *Balanced*, *Quality*) with measured frame rate, CPU, game GPU load, video-engine load and file size per minute, one click to apply
 - **Replay buffer** — saves the last 15 s, 30 s, 1 min, 2 min or 5 min after the moment happened
 - **Temp clips** — a second hotkey (default `Shift+F8`) saves a clip that deletes itself after 24 hours, for moments you only want to show a friend; right-click → *Keep* to make it permanent
 - **Up to 240 FPS** — 30, 60, 120, 165, 240 or any custom value
+- **Resolution** — full, 1440p, 1080p or 720p for lighter recording and smaller files
 - **Quality presets** — from *Small* to *Lossless*; variable bitrate, so quiet scenes take almost no space and action gets what it needs
 - **Hardware encoding** — NVIDIA NVENC, AMD AMF and Intel Quick Sync via Media Foundation, picked automatically so the CPU stays free for the game
 - **Game window only** — capture just the game instead of the whole monitor, so Discord, notifications and pop-ups never end up in a clip

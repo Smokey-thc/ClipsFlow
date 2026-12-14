@@ -25,6 +25,7 @@ pub enum Event {
     IconsChanged,
     GameChanged(Option<games::Game>),
     UpdateAvailable,
+    SettingsChanged,
     Toast { title: String, sub: String, err: bool },
 }
 
@@ -38,6 +39,8 @@ pub struct Core {
     restart: AtomicBool,
     saving: Mutex<()>,
     pub updating: AtomicBool,
+    pub benching: AtomicBool,
+    pub last_bench: Mutex<Option<std::sync::Arc<Mutex<native::bench::State>>>>,
     settings: Mutex<Option<settings::Settings>>,
     pub update: Mutex<Option<crate::updates::UpdInfo>>,
     events: Mutex<Vec<Event>>,
@@ -151,7 +154,7 @@ impl Core {
         let game = *self.game.lock().unwrap();
         let s = all.for_game(game.as_ref().map(|g| g.id));
         let pid = if s.capture_game && game.is_some() { *self.game_pid.lock().unwrap() } else { 0 };
-        let out = if s.stretch { display::stretch_target_of(&s.monitor) } else { None };
+        let out = native::bench::scaled(native::bench::base_res(&s), s.max_height).or(if s.stretch { display::stretch_target_of(&s.monitor) } else { None });
         recorder::RecConfig {
             fps: s.fps,
             quality: s.quality,
@@ -174,7 +177,7 @@ impl Core {
         let game = *self.game.lock().unwrap();
         let s = all.for_game(game.as_ref().map(|g| g.id));
         let cfg = self.wanted_cfg(&all);
-        let want = s.buffer_on && (!s.only_in_game || game.is_some()) && !self.updating.load(Ordering::SeqCst);
+        let want = s.buffer_on && (!s.only_in_game || game.is_some()) && !self.updating.load(Ordering::SeqCst) && !self.benching.load(Ordering::SeqCst);
         let mut rec = self.recorder.lock().unwrap();
         let mut error = self.status.lock().unwrap().error.clone();
 
@@ -263,6 +266,7 @@ impl Core {
             .spawn(move || {
                 let mut sys = sysinfo::System::new();
                 let mut last: Option<games::Game> = None;
+                let mut ticks = 0u64;
                 loop {
                     let found = games::detect_pid(&mut sys);
                     let now = found.map(|(g, _)| g);
@@ -286,6 +290,14 @@ impl Core {
                         last = now;
                     }
                     self.rec_tick();
+                    ticks += 1;
+                    if ticks % 20 == 0 && now.is_none() && !self.benching.load(Ordering::SeqCst) && !self.updating.load(Ordering::SeqCst) && !std::env::args().any(|a| a == "--ui-shot") {
+                        let s = self.settings();
+                        if s.auto_quality && s.buffer_on && s.auto_key != native::bench::hw_key(&s) {
+                            rlog("Automatische Qualität: Hardware neu oder geändert – starte Leistungstest");
+                            std::thread::spawn(|| benchmark(std::sync::Arc::new(Mutex::new(native::bench::State::default()))));
+                        }
+                    }
                     for _ in 0..10 {
                         std::thread::sleep(Duration::from_millis(300));
                         if self.restart.load(Ordering::SeqCst) {
@@ -578,6 +590,47 @@ impl Core {
         crate::tray::remove();
         std::process::exit(0);
     }
+}
+
+pub fn benchmark(state: std::sync::Arc<Mutex<native::bench::State>>) {
+    let c = core();
+    c.benching.store(true, Ordering::SeqCst);
+    c.rec_tick();
+    let all = c.settings();
+    let game = *c.game.lock().unwrap();
+    state.lock().unwrap().with_game = game.as_ref().map(|g| g.name.to_string());
+    let pid = if game.is_some() { *c.game_pid.lock().unwrap() } else { 0 };
+    *c.last_bench.lock().unwrap() = Some(state.clone());
+    rlog("Leistungstest gestartet");
+    native::bench::run(&state, &all, pid);
+    let now = c.settings();
+    if now.auto_quality {
+        let list = native::bench::presets(&now);
+        let p = {
+            let st = state.lock().unwrap();
+            st.recommended.and_then(|i| st.results.get(i)).map(|o| o.preset).unwrap_or(list[0])
+        };
+        let mut n = now.clone();
+        n.fps = p.fps;
+        n.quality = p.quality;
+        n.max_height = p.max_height;
+        n.auto_key = native::bench::hw_key(&now);
+        let changed = (n.fps, n.quality, n.max_height) != (now.fps, now.quality, now.max_height);
+        c.benching.store(false, Ordering::SeqCst);
+        match c.save_settings(n) {
+            Ok(_) => {
+                rlog(&format!("Automatische Qualität: „{}“ ({} FPS, Stufe {}, max {}p)", p.name, p.fps, p.quality, p.max_height));
+                c.emit(Event::SettingsChanged);
+                if changed {
+                    c.emit(Event::Toast { title: format!("Aufnahme optimiert: {}", p.name), sub: "Beste Qualität, die deinen PC kaum belastet".into(), err: false });
+                }
+            }
+            Err(e) => rlog(&format!("Automatische Qualität nicht gespeichert: {e}")),
+        }
+    }
+    c.benching.store(false, Ordering::SeqCst);
+    c.rec_tick();
+    rlog("Leistungstest beendet");
 }
 
 pub fn encoder_diagnose(step: impl Fn(String)) -> Result<PathBuf, String> {
