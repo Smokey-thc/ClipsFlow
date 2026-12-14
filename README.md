@@ -58,6 +58,7 @@ Every frame stays on the GPU from capture to encoder: Windows Graphics Capture â
 - Small self-hosted server written in Rust (axum)
 - Per-user access keys and storage quota
 - Chunked uploads, clip pages with video embeds for Discord
+- Smooth playback in the browser: every clip also gets a lighter web version (8 Mbit/s, made on the server's GPU via VA-API, CPU fallback), the original stays available for download
 - Hosts the download page and the update feed for the app
 
 Windows 10 / 11 only â€” capture uses Windows.Graphics.Capture and the encoders are Windows APIs.
@@ -98,6 +99,8 @@ bash deploy/install.sh https://clips.example.com 8811
 ```
 
 The script builds the server, installs it as a systemd service and stores data in `/var/lib/lightclips`.
+
+Install `ffmpeg` on the server for the web versions; without it, clip pages stream the original file.
 
 User management:
 

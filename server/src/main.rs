@@ -49,6 +49,7 @@ struct AppState {
     dir: PathBuf,
     cfg: Config,
     clips: Mutex<Vec<Clip>>,
+    web_tx: tokio::sync::mpsc::UnboundedSender<(String, String)>,
 }
 type S = Arc<AppState>;
 
@@ -285,8 +286,9 @@ async fn upload(State(s): State<S>, headers: HeaderMap, body: Body) -> ApiResult
     tokio::fs::rename(&tmp, &path)
         .await
         .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-    clips.push(Clip { id: id.clone(), owner: u.name.clone(), title, game, file, size, created: now() });
+    clips.push(Clip { id: id.clone(), owner: u.name.clone(), title, game, file: file.clone(), size, created: now() });
     save_clips(&s, &clips)?;
+    let _ = s.web_tx.send((id.clone(), file));
 
     println!("Upload: {} hat {} hochgeladen ({})", u.name, id, fmt_gb(size));
     Ok(Json(UploadOut {
@@ -370,8 +372,9 @@ async fn upload_chunk(State(s): State<S>, headers: HeaderMap, body: Body) -> Api
         return Err(err(StatusCode::PAYLOAD_TOO_LARGE, format!("Speicherlimit erreicht: {} von {} belegt.", fmt_gb(used_now), fmt_gb(quota))));
     }
     tokio::fs::rename(&tmp, s.dir.join("clips").join(&file)).await.map_err(ise)?;
-    clips.push(Clip { id: id.clone(), owner: u.name.clone(), title, game, file, size, created: now() });
+    clips.push(Clip { id: id.clone(), owner: u.name.clone(), title, game, file: file.clone(), size, created: now() });
     save_clips(&s, &clips)?;
+    let _ = s.web_tx.send((id.clone(), file));
     println!("Upload: {} hat {} hochgeladen ({})", u.name, id, fmt_gb(size));
 
     Ok(Json(serde_json::json!({
@@ -405,6 +408,7 @@ async fn remove(State(s): State<S>, headers: HeaderMap, Path(id): Path<String>) 
         .ok_or_else(|| err(StatusCode::NOT_FOUND, "Clip nicht gefunden"))?;
     let c = clips.remove(pos);
     let _ = tokio::fs::remove_file(s.dir.join("clips").join(&c.file)).await;
+    let _ = tokio::fs::remove_file(web_path(&s.dir, &c.id)).await;
     save_clips(&s, &clips)?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -417,6 +421,62 @@ async fn video(State(s): State<S>, Path(id): Path<String>, req: Request) -> Resp
     }
 }
 
+fn web_path(dir: &std::path::Path, id: &str) -> PathBuf {
+    dir.join("clips").join(format!("{id}.web.mp4"))
+}
+
+async fn web_video(State(s): State<S>, Path(id): Path<String>, req: Request) -> Response {
+    let file = s.clips.lock().await.iter().find(|c| c.id == id).map(|c| c.file.clone());
+    let Some(f) = file else { return (StatusCode::NOT_FOUND, "Clip nicht gefunden").into_response() };
+    let web = web_path(&s.dir, &id);
+    let p = if web.exists() { web } else { s.dir.join("clips").join(f) };
+    ServeFile::new(p).oneshot(req).await.into_response()
+}
+
+async fn transcode(dir: &std::path::Path, id: &str, file: &str) -> bool {
+    let src = dir.join("clips").join(file);
+    let tmp = dir.join("clips").join(format!("{id}.webtmp.mp4"));
+    let hw: &[&str] = &["-hwaccel", "vaapi", "-hwaccel_device", "/dev/dri/renderD128", "-hwaccel_output_format", "vaapi"];
+    let attempts: [(&[&str], &[&str]); 2] = [
+        (hw, &["-c:v", "h264_vaapi", "-b:v", "8M", "-maxrate", "10M", "-bufsize", "16M"]),
+        (&[], &["-c:v", "libx264", "-preset", "veryfast", "-b:v", "8M", "-maxrate", "10M", "-bufsize", "16M", "-pix_fmt", "yuv420p"]),
+    ];
+    for (pre, enc) in attempts {
+        let ok = tokio::process::Command::new("nice")
+            .args(["-n", "15", "ffmpeg", "-hide_banner", "-loglevel", "error", "-y"])
+            .args(pre)
+            .arg("-i")
+            .arg(&src)
+            .args(enc)
+            .args(["-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"])
+            .arg(&tmp)
+            .stdin(std::process::Stdio::null())
+            .status()
+            .await
+            .map(|st| st.success())
+            .unwrap_or(false);
+        if ok && tokio::fs::rename(&tmp, web_path(dir, id)).await.is_ok() {
+            return true;
+        }
+        let _ = tokio::fs::remove_file(&tmp).await;
+    }
+    false
+}
+
+async fn web_worker(dir: PathBuf, mut rx: tokio::sync::mpsc::UnboundedReceiver<(String, String)>) {
+    while let Some((id, file)) = rx.recv().await {
+        if web_path(&dir, &id).exists() || !dir.join("clips").join(&file).exists() {
+            continue;
+        }
+        let t = std::time::Instant::now();
+        if transcode(&dir, &id, &file).await {
+            println!("Web-Version: {id} fertig ({:.0}s)", t.elapsed().as_secs_f32());
+        } else {
+            println!("Web-Version: {id} fehlgeschlagen, Original wird gestreamt");
+        }
+    }
+}
+
 async fn share_page(State(s): State<S>, Path(id): Path<String>) -> Response {
     let clip = s.clips.lock().await.iter().find(|c| c.id == id).cloned();
     let Some(c) = clip else {
@@ -424,6 +484,7 @@ async fn share_page(State(s): State<S>, Path(id): Path<String>) -> Response {
     };
     let base = &s.cfg.public_url;
     let vurl = format!("{base}/v/{}", c.id);
+    let wurl = format!("{base}/w/{}", c.id);
     let ext = c.file.rsplit('.').next().unwrap_or("mp4");
     let mime = match ext { "webm" => "video/webm", "mkv" => "video/x-matroska", "mov" => "video/quicktime", _ => "video/mp4" };
     let game = if c.game.is_empty() { String::new() } else { format!("<span class=\"tag\">{}</span>", esc(&c.game)) };
@@ -439,13 +500,13 @@ async fn share_page(State(s): State<S>, Path(id): Path<String>) -> Response {
 <meta property="og:video:height" content="1080">
 <meta name="twitter:card" content="player">
 <meta name="theme-color" content="#a855f7">"##,
-        t = esc(&c.title), id = c.id, v = vurl
+        t = esc(&c.title), id = c.id, v = wurl
     );
     let body = format!(
         r#"<div class="head">{game}<h1>{t}</h1><p class="muted">geteilt von {o}</p></div>
-<video src="{v}" controls autoplay playsinline preload="metadata"></video>
-<div class="actions"><a class="btn" href="{v}" download>Herunterladen</a></div>"#,
-        t = esc(&c.title), o = esc(&c.owner), v = vurl
+<video src="{w}" controls autoplay playsinline preload="auto"></video>
+<div class="actions"><a class="btn" href="{v}" download>Herunterladen (Originalqualität)</a></div>"#,
+        t = esc(&c.title), o = esc(&c.owner), v = vurl, w = wurl
     );
     Html(page(&c.title, body, &meta)).into_response()
 }
@@ -617,7 +678,17 @@ async fn serve(dir: PathBuf) {
     cleanup_parts(&dir);
     let clips: Vec<Clip> = read_json(&dir.join("clips.json")).unwrap_or_default();
     let bind = cfg.bind.clone();
-    let state: S = Arc::new(AppState { dir, cfg, clips: Mutex::new(clips) });
+    for e in std::fs::read_dir(dir.join("clips")).into_iter().flatten().flatten() {
+        if e.file_name().to_string_lossy().ends_with(".webtmp.mp4") {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    let (web_tx, web_rx) = tokio::sync::mpsc::unbounded_channel();
+    for c in &clips {
+        let _ = web_tx.send((c.id.clone(), c.file.clone()));
+    }
+    tokio::spawn(web_worker(dir.clone(), web_rx));
+    let state: S = Arc::new(AppState { dir, cfg, clips: Mutex::new(clips), web_tx });
 
     let app = Router::new()
         .route("/", get(index))
@@ -631,6 +702,7 @@ async fn serve(dir: PathBuf) {
         .route("/api/clips/{id}", delete(remove))
         .route("/c/{id}", get(share_page))
         .route("/v/{id}", get(video))
+        .route("/w/{id}", get(web_video))
         .layer(DefaultBodyLimit::disable())
         .with_state(state);
 
