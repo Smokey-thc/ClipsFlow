@@ -65,7 +65,6 @@ impl Shared {
 }
 
 pub struct Player {
-    pub path: PathBuf,
     sh: Arc<Shared>,
     _stream: Option<cpal::Stream>,
     threads: Vec<std::thread::JoinHandle<()>>,
@@ -192,7 +191,7 @@ impl Player {
         }
         let (s, p) = (sh.clone(), path.to_path_buf());
         threads.push(std::thread::spawn(move || video_thread(s, p)));
-        Self { path: path.to_path_buf(), sh, _stream: stream, threads, tex: None }
+        Self { sh, _stream: stream, threads, tex: None }
     }
 
     pub fn playing(&self) -> bool {

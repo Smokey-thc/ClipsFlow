@@ -5,7 +5,6 @@ pub const AMF_OK: i32 = 0;
 pub const AMF_EOF: i32 = 23;
 pub const AMF_REPEAT: i32 = 24;
 pub const AMF_INPUT_FULL: i32 = 25;
-pub const AMF_NEED_MORE_INPUT: i32 = 44;
 
 pub const SURFACE_NV12: i32 = 1;
 pub const DX11_1: i32 = 111;

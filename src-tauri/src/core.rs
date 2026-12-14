@@ -36,7 +36,6 @@ pub struct Core {
     pub recorder: Mutex<Option<recorder::Recorder>>,
     encoder: Mutex<Option<String>>,
     pub status: Mutex<RecStatus>,
-    restart: AtomicBool,
     saving: Mutex<()>,
     pub updating: AtomicBool,
     pub benching: AtomicBool,
@@ -184,10 +183,10 @@ impl Core {
         let mut error = self.status.lock().unwrap().error.clone();
 
         let differs = rec.as_ref().is_some_and(|r| r.cfg != cfg);
-        if self.restart.swap(false, Ordering::SeqCst) || differs {
+        if differs {
             if let Some(r) = rec.take() {
                 r.stop();
-                rlog(if differs { "Neustart: Einstellungen/Spielprofil geändert" } else { "Neustart: Einstellungen geändert" });
+                rlog("Neustart: Einstellungen/Spielprofil geändert");
             }
         }
         if let Some(r) = rec.as_mut() {
@@ -294,22 +293,17 @@ impl Core {
                     }
                     self.rec_tick();
                     ticks += 1;
-                    if ticks % 10 == 0 {
+                    if ticks.is_multiple_of(10) {
                         self.watch_drops(&mut watch);
                     }
-                    if ticks % 20 == 0 && now.is_none() && !self.benching.load(Ordering::SeqCst) && !self.updating.load(Ordering::SeqCst) && !std::env::args().any(|a| a == "--ui-shot") {
+                    if ticks.is_multiple_of(20) && now.is_none() && !self.benching.load(Ordering::SeqCst) && !self.updating.load(Ordering::SeqCst) && !std::env::args().any(|a| a == "--ui-shot") {
                         let s = self.settings();
                         if s.auto_quality && s.buffer_on && s.auto_key != native::bench::hw_key(&s) {
                             rlog("Automatische Qualität: Hardware neu oder geändert – starte Leistungstest");
                             std::thread::spawn(|| benchmark(std::sync::Arc::new(Mutex::new(native::bench::State::default()))));
                         }
                     }
-                    for _ in 0..10 {
-                        std::thread::sleep(Duration::from_millis(300));
-                        if self.restart.load(Ordering::SeqCst) {
-                            break;
-                        }
-                    }
+                    std::thread::sleep(Duration::from_secs(3));
                 }
             })
             .expect("Erkennungs-Thread");
@@ -340,12 +334,12 @@ impl Core {
                 game = None;
             }
         }
-        Ok(Pending { at, secs: r.cfg.clip_seconds, buffered: r.buffered_seconds(), game, native: r.native.clone(), temp })
+        Ok(Pending { at, secs: r.cfg.clip_seconds, game, native: r.native.clone(), temp })
     }
 
-    fn save_clip_now(&self, p: Pending) -> Result<clips::LocalClip, String> {
+    fn save_clip_now(&self, p: &Pending) -> Result<clips::LocalClip, String> {
         let _guard = self.saving.lock().unwrap_or_else(|e| e.into_inner());
-        let Pending { at, secs, game, native, temp, .. } = p;
+        let Pending { at, secs, game, ref native, temp } = *p;
         let s = self.settings();
         let clip_dir = settings::clip_dir(&s);
         let g = game.unwrap_or(crate::games::DESKTOP);
@@ -373,14 +367,14 @@ impl Core {
         sound::saved(&s.sound_name, s.sound_volume, &settings::custom_sound());
     }
 
-    fn feedback_ok(&self, p: &Pending) {
+    fn feedback_ok(&self, p: &Pending, duration: f64) {
         let s = self.settings();
         if s.sound {
             self.play_saved_sound(&s);
         }
         if s.overlay {
             let what = p.game.map(|g| g.name).unwrap_or(crate::games::DESKTOP.name);
-            let secs = p.buffered.max(1).min(p.secs);
+            let secs = (duration.round() as u32).max(1);
             if p.temp {
                 overlay::show("Temp-Clip gespeichert", &format!("{what} · letzte {secs} s · wird in 24 h gelöscht"), overlay::Kind::Ok, &s.overlay_pos);
             } else {
@@ -417,9 +411,11 @@ impl Core {
                 return;
             }
         };
-        self.feedback_ok(&p);
-        std::thread::spawn(move || match self.save_clip_now(p) {
-            Ok(c) => self.emit(Event::ClipSaved(c)),
+        std::thread::spawn(move || match self.save_clip_now(&p) {
+            Ok(c) => {
+                self.feedback_ok(&p, c.duration);
+                self.emit(Event::ClipSaved(c));
+            }
             Err(e) => {
                 self.feedback_err(&e);
                 self.emit(Event::ClipError(e));
@@ -722,56 +718,9 @@ pub fn benchmark(state: std::sync::Arc<Mutex<native::bench::State>>) {
     rlog("Leistungstest beendet");
 }
 
-pub fn encoder_diagnose(step: impl Fn(String)) -> Result<PathBuf, String> {
-    use std::process::Command;
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let out = crate::paths::desktop_dir().join("ClipsFlow-Diagnose.txt");
-    let _ = std::fs::remove_file(&out);
-    let note = |m: &str| recorder::log_line(&out, m);
-    let wait = |mut c: std::process::Child, secs: u64| -> String {
-        let t = std::time::Instant::now();
-        loop {
-            match c.try_wait() {
-                Ok(Some(s)) => return format!("Exit-Code {}", s.code().map(|c| c.to_string()).unwrap_or("?".into())),
-                Ok(None) if t.elapsed() > Duration::from_secs(secs) => {
-                    let _ = c.kill();
-                    return format!("nach {secs} s abgebrochen (hing)");
-                }
-                Ok(None) => std::thread::sleep(Duration::from_millis(200)),
-                Err(e) => return e.to_string(),
-            }
-        }
-    };
-    step("AMD-Encoder (AMF) wird getestet …".into());
-    let r = Command::new(&exe).args(["--encoder-diag", &out.to_string_lossy()]).spawn().map(|c| wait(c, 120)).unwrap_or_else(|e| e.to_string());
-    note(&format!("AMF-Test-Prozess: {r}"));
-    let videos = crate::paths::videos_dir();
-    for p in 0..native::encoder::PROFILES.len() {
-        step(format!("Windows-Encoder Profil {} von {} …", p + 1, native::encoder::PROFILES.len()));
-        let r = Command::new(&exe)
-            .args(["--rec-test", "4"])
-            .env("LC_PROFILE", p.to_string())
-            .env("LC_SELFTEST_LOG", &out)
-            .spawn()
-            .map(|c| wait(c, 40))
-            .unwrap_or_else(|e| e.to_string());
-        note(&format!("Profil {p} ({}): Test-Prozess {r}", native::encoder::PROFILES[p].label()));
-        if let Ok(rd) = std::fs::read_dir(&videos) {
-            for e in rd.flatten() {
-                if e.file_name().to_string_lossy().starts_with("LightClips-Selbsttest-") {
-                    let _ = std::fs::remove_file(e.path());
-                }
-            }
-        }
-    }
-    note("===== Ende der Diagnose =====");
-    Ok(out)
-}
-
 struct Pending {
     at: SystemTime,
     secs: u32,
-    buffered: u32,
     game: Option<games::Game>,
     native: Option<std::sync::Arc<native::NativeRecorder>>,
     temp: bool,

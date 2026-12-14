@@ -196,7 +196,7 @@ fn main() {
         let mut p = ui::player::Player::open(&clip, dur, &ctx);
         p.set_muted(true);
         let mut lines = vec![format!("Clip {} ({dur:.1} s), Hardware-Dekodierung: {}", clip.display(), std::env::var("LC_PLAYER_SW").is_err())];
-        let mut run = |p: &mut ui::player::Player, label: &str, secs: f64, lines: &mut Vec<String>| {
+        let run = |p: &mut ui::player::Player, label: &str, secs: f64, lines: &mut Vec<String>| {
             let (n0, _) = p.stats();
             let t0 = std::time::Instant::now();
             let pos0 = p.position();
@@ -365,7 +365,6 @@ fn main() {
     loop {
         if show {
             ui::run(|| {});
-            show = false;
         }
         if c.quit.load(Ordering::SeqCst) {
             break;

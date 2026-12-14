@@ -55,7 +55,7 @@ pub fn has_idr(data: &[u8]) -> bool {
 pub fn to_avcc(data: &[u8], out: &mut Vec<u8>) {
     out.clear();
     for n in nals(data) {
-        if matches!(nal_type(n), 7 | 8 | 9) {
+        if matches!(nal_type(n), 7..=9) {
             continue;
         }
         out.extend_from_slice(&(n.len() as u32).to_be_bytes());

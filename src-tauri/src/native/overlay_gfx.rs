@@ -321,7 +321,8 @@ impl Overlay {
         }
     }
 
-    pub fn update(&mut self) -> Result<()> {
+    /// true when the overlay looks different from the last frame
+    pub fn update(&mut self) -> Result<bool> {
         let t = Instant::now();
         let r = self.update_inner();
         self.stat.0 += t.elapsed().as_micros() as u64;
@@ -334,7 +335,7 @@ impl Overlay {
         format!("Einblendung Ø {:.2} ms/Bild, {:.0} Neuzeichnungen/s", us as f64 / 1000.0 / n.max(1) as f64, re as f64 / secs)
     }
 
-    fn update_inner(&mut self) -> Result<()> {
+    fn update_inner(&mut self) -> Result<bool> {
         self.frame += 1;
         if self.cfg.input {
             let mut k = 0u32;
@@ -350,7 +351,7 @@ impl Overlay {
                     let a = self.frame as f32 * 0.08;
                     ms.dx.fetch_add((a.cos() * 30.0) as i32, Ordering::Relaxed);
                     ms.dy.fetch_add((a.sin() * 18.0) as i32, Ordering::Relaxed);
-                    if self.frame % 30 == 0 {
+                    if self.frame.is_multiple_of(30) {
                         ms.wheel.fetch_add(1, Ordering::Relaxed);
                     }
                 }
@@ -403,10 +404,13 @@ impl Overlay {
         if input || cam {
             self.redraw(cam, input)?;
         }
+        let mut moved = false;
         if self.cfg.input {
-            self.dot = self.dot_params();
+            let dot = self.dot_params();
+            moved = dot != self.dot;
+            self.dot = dot;
         }
-        Ok(())
+        Ok(input || cam || moved)
     }
 
     fn redraw(&mut self, cam: bool, input: bool) -> Result<()> {
@@ -787,7 +791,7 @@ impl Overlay {
         let (nx, ny) = if speed > 0.0 { (vx / speed, vy / speed) } else { (0.0, 0.0) };
         let f = if style == 1 { 0.7 } else { 0.75 };
         let dot = (c.X + nx * rad * f * k, c.Y + ny * rad * f * k);
-        if style == 1 && self.frame % 2 == 0 {
+        if style == 1 && self.frame.is_multiple_of(2) {
             if speed > 0.0 {
                 self.trail.push_back(dot);
                 while self.trail.len() > 8 {

@@ -32,7 +32,7 @@ impl MicFilter {
             self.st = None;
         } else {
             self.st.get_or_insert_with(DenoiseState::new);
-            self.out.extend(std::iter::repeat(0.0).take(N));
+            self.out.extend(std::iter::repeat_n(0.0, N));
         }
     }
 
@@ -44,14 +44,14 @@ impl MicFilter {
         if mode == 0 {
             return;
         }
-        for fr in stereo.chunks_exact(2) {
+        for fr in stereo.as_chunks::<2>().0 {
             let m = self.hp.run((fr[0] + fr[1]) * 0.5);
             self.inbuf.push(m);
             if self.inbuf.len() == N {
                 self.block();
             }
         }
-        for fr in stereo.chunks_exact_mut(2) {
+        for fr in stereo.as_chunks_mut::<2>().0 {
             let v = self.out.pop_front().unwrap_or(0.0);
             fr[0] = v;
             fr[1] = v;
@@ -61,7 +61,7 @@ impl MicFilter {
     fn block(&mut self) {
         let silent = self.inbuf.iter().all(|&x| x.abs() < 1e-7);
         if silent {
-            self.out.extend(std::iter::repeat(0.0).take(N));
+            self.out.extend(std::iter::repeat_n(0.0, N));
             self.inbuf.clear();
             return;
         }
@@ -120,7 +120,7 @@ impl Biquad {
 
 pub fn file_test(input: &str, output: &str, mode: u32) -> Result<String, String> {
     let raw = std::fs::read(input).map_err(|e| e.to_string())?;
-    let mut s: Vec<f32> = raw.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+    let mut s: Vec<f32> = raw.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
     let mut f = MicFilter::new();
     let t = std::time::Instant::now();
     for c in s.chunks_mut(960 * 2) {

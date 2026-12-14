@@ -155,17 +155,6 @@ fn run(rx: mpsc::Receiver<Note>) {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore]
-    fn demo() {
-        super::show("Clip gespeichert", "Rob Run · letzte 30 Sekunden", super::Kind::Ok, "tr");
-        crate::sound::saved("pling", 70, std::path::Path::new(""));
-        std::thread::sleep(std::time::Duration::from_secs(4));
-    }
-}
-
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TIMER => {
@@ -239,5 +228,16 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             0
         }
         _ => DefWindowProcW(hwnd, msg, wp, lp),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore]
+    fn demo() {
+        super::show("Clip gespeichert", "Rob Run · letzte 30 Sekunden", super::Kind::Ok, "tr");
+        crate::sound::saved("pling", 70, std::path::Path::new(""));
+        std::thread::sleep(std::time::Duration::from_secs(4));
     }
 }

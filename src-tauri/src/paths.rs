@@ -32,20 +32,6 @@ pub fn log_file() -> PathBuf {
     local_dir().join("recorder.log")
 }
 
-pub fn desktop_dir() -> PathBuf {
-    use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{FOLDERID_Desktop, SHGetKnownFolderPath, KNOWN_FOLDER_FLAG};
-    unsafe {
-        if let Ok(p) = SHGetKnownFolderPath(&FOLDERID_Desktop, KNOWN_FOLDER_FLAG(0), None) {
-            let s = p.to_string().ok();
-            CoTaskMemFree(Some(p.0 as _));
-            if let Some(s) = s {
-                return PathBuf::from(s);
-            }
-        }
-    }
-    env_dir("USERPROFILE").join("Desktop")
-}
 
 pub fn videos_dir() -> PathBuf {
     use windows::Win32::System::Com::CoTaskMemFree;

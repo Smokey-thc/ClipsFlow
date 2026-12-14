@@ -85,9 +85,7 @@ pub enum Msg {
     UpdCheck(Result<Option<crate::updates::UpdInfo>, String>, bool),
     UpdFailed(String),
     Sound(Result<Settings, String>),
-    Toast(String, String, bool),
     Cameras(Vec<String>),
-    Diag(Result<PathBuf, String>),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -200,7 +198,6 @@ pub struct App {
     fs_saved: Option<(i32, i32, i32, i32, bool)>,
     pub volume: u32,
     pub cameras: Option<Vec<String>>,
-    pub diag: Option<Arc<Mutex<String>>>,
     pub bench: Option<Arc<Mutex<crate::native::bench::State>>>,
     shot: Option<(PathBuf, usize, Instant, bool)>,
 }
@@ -254,20 +251,20 @@ impl App {
         visuals.window_fill = SOLID;
         visuals.extreme_bg_color = Color32::from_rgb(14, 14, 22);
         visuals.selection.bg_fill = alpha(ACCENT, 0.45);
-        visuals.selection.stroke = Stroke::new(1.0, ACCENT);
+        visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT);
         visuals.widgets.inactive.bg_fill = white(0.06);
         visuals.widgets.inactive.weak_bg_fill = white(0.04);
         visuals.widgets.hovered.weak_bg_fill = white(0.08);
         visuals.widgets.active.weak_bg_fill = white(0.1);
-        visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, line2());
-        visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, white(0.2));
+        visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, line2());
+        visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, white(0.2));
         visuals.widgets.inactive.corner_radius = cr(10.0);
         visuals.widgets.hovered.corner_radius = cr(10.0);
         visuals.widgets.active.corner_radius = cr(10.0);
         visuals.widgets.open.corner_radius = cr(10.0);
-        visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT2);
-        visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT);
-        visuals.text_cursor.stroke = Stroke::new(2.0, ACCENT);
+        visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT2);
+        visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT);
+        visuals.text_cursor.stroke = Stroke::new(2.0_f32, ACCENT);
         visuals.window_corner_radius = cr(14.0);
         visuals.menu_corner_radius = cr(10.0);
         visuals.popup_shadow = egui::Shadow { offset: [0, 10], blur: 30, spread: 0, color: Color32::from_black_alpha(140) };
@@ -284,7 +281,7 @@ impl App {
         let logo = img::load_bytes(LOGO_PNG, 128).map(|i| ctx.load_texture("logo", i, TextureOptions::LINEAR));
         let (tx, rx) = channel();
         let settings = core().settings();
-        let mut app = Self {
+        let app = Self {
             grad: gradient_texture(ctx),
             logo,
             thumbs: img::Thumbs::new(ctx),
@@ -334,7 +331,6 @@ impl App {
             fs_saved: None,
             volume: 100,
             cameras: None,
-            diag: None,
             bench: None,
             shot: SHOT_DIR.lock().unwrap().clone().map(|d| (d, 0, Instant::now(), false)),
         };
@@ -672,18 +668,7 @@ impl App {
                     }
                     Err(e) => self.toast("Sound nicht übernommen", e, true),
                 },
-                Msg::Toast(t, s, e) => self.toast(t, s, e),
                 Msg::Cameras(c) => self.cameras = Some(c),
-                Msg::Diag(r) => {
-                    self.diag = None;
-                    match r {
-                        Ok(p) => {
-                            self.toast("Diagnose fertig", "Datei liegt auf dem Desktop: ClipsFlow-Diagnose.txt", false);
-                            crate::shell::reveal(&p);
-                        }
-                        Err(e) => self.toast("Diagnose fehlgeschlagen", e, true),
-                    }
-                }
             }
         }
         for e in core().take_events() {
@@ -771,7 +756,7 @@ impl App {
         let ctx = ui.ctx().clone();
         let p = ui.painter();
         p.rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(7, 7, 12, 153));
-        p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, line()));
+        p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, line()));
         let drag = ui.interact(rect, ui.id().with("titlebar"), Sense::click_and_drag());
         if drag.drag_started() {
             ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
@@ -801,7 +786,7 @@ impl App {
         if running && self.game.is_some() {
             glow(p, pill, 14.0, alpha(gc, 0.35), 18.0);
         }
-        p.rect(pill, cr(14.0), SOLID, Stroke::new(1.0, if running && self.game.is_some() { alpha(gc, 0.55) } else { line2() }), StrokeKind::Inside);
+        p.rect(pill, cr(14.0), SOLID, Stroke::new(1.0_f32, if running && self.game.is_some() { alpha(gc, 0.55) } else { line2() }), StrokeKind::Inside);
         let dot = Pos2::new(pill.left() + 15.0, pill.center().y);
         if running {
             p.circle_filled(dot, 7.0, alpha(REC, 0.22));
@@ -865,10 +850,10 @@ impl App {
     fn sidebar(&mut self, ui: &mut egui::Ui, rect: Rect, ctx: &egui::Context) {
         let p = ui.painter().clone();
         p.rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(7, 7, 12, 115));
-        p.line_segment([rect.right_top(), rect.right_bottom()], Stroke::new(1.0, line()));
+        p.line_segment([rect.right_top(), rect.right_bottom()], Stroke::new(1.0_f32, line()));
         let inner = rect.shrink2(Vec2::new(12.0, 16.0));
         let mut y = inner.top();
-        let mut item = |app: &mut App, ui: &mut egui::Ui, y: &mut f32, icon: Option<&'static str>, game: Option<Game>, label: &str, count: String, active: bool, live: bool| -> bool {
+        let item = |app: &mut App, ui: &mut egui::Ui, y: &mut f32, icon: Option<&'static str>, game: Option<Game>, label: &str, count: String, active: bool, live: bool| -> bool {
             let r = Rect::from_min_size(Pos2::new(inner.left(), *y), Vec2::new(inner.width(), 38.0));
             *y += 41.0;
             let resp = ui.interact(r, ui.id().with(("nav", label)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -876,7 +861,7 @@ impl App {
             if active {
                 glow(p, r.translate(Vec2::new(0.0, 6.0)).shrink2(Vec2::new(14.0, 6.0)), 10.0, alpha(ACCENT, 0.16), 14.0);
                 grad_rect(p, r, 10.0, &app.grad, Color32::from_white_alpha(48));
-                p.rect_stroke(r, cr(10.0), Stroke::new(1.0, alpha(ACCENT, 0.28)), StrokeKind::Inside);
+                p.rect_stroke(r, cr(10.0), Stroke::new(1.0_f32, alpha(ACCENT, 0.28)), StrokeKind::Inside);
             } else if resp.hovered() {
                 p.rect_filled(r, cr(10.0), white(0.05));
             }
@@ -933,7 +918,7 @@ impl App {
                 None => counts.push((c.game_id.clone(), 1)),
             }
         }
-        counts.sort_by(|a, b| b.1.cmp(&a.1));
+        counts.sort_by_key(|c| std::cmp::Reverse(c.1));
         let has_update = core().update.lock().unwrap().is_some();
         let bottom_h = 41.0 + 72.0 + if has_update { 140.0 } else { 0.0 } + 16.0;
         let max_games = (((inner.bottom() - bottom_h) - y) / 41.0).floor().max(0.0) as usize;
@@ -958,7 +943,7 @@ impl App {
         by -= 8.0 + 64.0;
         let cloud_r = Rect::from_min_size(Pos2::new(inner.left(), by), Vec2::new(inner.width(), 64.0));
         let resp = ui.interact(cloud_r, ui.id().with("cloudcard"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-        p.rect(cloud_r, cr(14.0), white(if resp.hovered() { 0.06 } else { 0.035 }), Stroke::new(1.0, if resp.hovered() { line2() } else { line() }), StrokeKind::Inside);
+        p.rect(cloud_r, cr(14.0), white(if resp.hovered() { 0.06 } else { 0.035 }), Stroke::new(1.0_f32, if resp.hovered() { line2() } else { line() }), StrokeKind::Inside);
         let (pct, label, txt) = match &self.account {
             Some(a) => {
                 let pct = (a.used as f64 / a.quota.max(1) as f64 * 100.0).min(100.0) as f32;
@@ -978,7 +963,7 @@ impl App {
             by -= 8.0 + 132.0;
             let ur = Rect::from_min_size(Pos2::new(inner.left(), by), Vec2::new(inner.width(), 132.0));
             glow(&p, ur, 14.0, alpha(ACCENT, 0.2), 16.0);
-            p.rect(ur, cr(14.0), Color32::from_rgb(22, 20, 40), Stroke::new(1.0, alpha(ACCENT, 0.45)), StrokeKind::Inside);
+            p.rect(ur, cr(14.0), Color32::from_rgb(22, 20, 40), Stroke::new(1.0_f32, alpha(ACCENT, 0.45)), StrokeKind::Inside);
             let d = Pos2::new(ur.left() + 16.0, ur.top() + 19.0);
             glow(&p, Rect::from_center_size(d, Vec2::splat(8.0)), 4.0, alpha(CYAN, 0.8), 6.0);
             p.circle_filled(d, 4.0, CYAN);
@@ -1019,7 +1004,7 @@ impl App {
         let w = sub_w.max(title_w) + 76.0;
         let r = Rect::from_min_size(Pos2::new(screen.right() - w - 24.0, screen.bottom() - 82.0 + (1.0 - a) * 14.0), Vec2::new(w, 58.0));
         glow(&p, r.translate(Vec2::new(0.0, 10.0)), 14.0, Color32::from_black_alpha((140.0 * a) as u8), 24.0);
-        p.rect(r, cr(14.0), Color32::from_rgba_unmultiplied(24, 24, 38, (250.0 * a) as u8), Stroke::new(1.0, alpha(if t.err { REC } else { line2() }, if t.err { 0.5 * a } else { a })), StrokeKind::Inside);
+        p.rect(r, cr(14.0), Color32::from_rgba_unmultiplied(24, 24, 38, (250.0 * a) as u8), Stroke::new(1.0_f32, alpha(if t.err { REC } else { line2() }, if t.err { 0.5 * a } else { a })), StrokeKind::Inside);
         let c = if t.err { REC } else { GREEN };
         let ic = Rect::from_center_size(Pos2::new(r.left() + 30.0, r.center().y), Vec2::splat(32.0));
         p.rect_filled(ic, cr(10.0), alpha(c, 0.16 * a));
@@ -1153,7 +1138,7 @@ impl App {
                 _ => {}
             }
         }
-        let wait = if SHOT_PLAN[k] == "clip" { 2500 } else if k == 0 { 2500 } else { 900 };
+        let wait = if SHOT_PLAN[k] == "clip" || k == 0 { 2500 } else { 900 };
         let busy = self.bench.as_ref().is_some_and(|b| !b.lock().unwrap().done);
         if !asked && !busy && at.elapsed() > Duration::from_millis(wait) {
             if std::env::var("LC_SHOT_NOSHOT").is_ok() {
@@ -1290,7 +1275,7 @@ impl eframe::App for App {
                     }
                     None => p.push((tag.to_string(), 1, cpu, cpu)),
                 }
-                if ctx.cumulative_pass_nr() % 30 == 0 {
+                if ctx.cumulative_pass_nr().is_multiple_of(30) {
                     let mut txt: Vec<String> = p.iter().map(|(t, n, s, m)| format!("{t:14} {n:5} Bilder  Ø {:5.2} ms  max {:6.2} ms", s / *n as f32 * 1000.0, m * 1000.0)).collect();
                     txt.push(format!("RAM jetzt {} MB", crate::native::private_mb()));
                     let _ = std::fs::write(dir.join("perf.txt"), txt.join("\n"));
@@ -1433,6 +1418,3 @@ fn round_corners(hwnd: isize) {
     }
 }
 
-pub fn path_buf(s: &str) -> PathBuf {
-    PathBuf::from(s)
-}

@@ -102,7 +102,7 @@ fn compute_waveform(video: &Path) -> std::result::Result<Vec<u8>, String> {
                 if let Some(s) = s {
                     let base = ts.max(0) as f64 / 1e7;
                     let b = sample_bytes(&s)?;
-                    for (k, c) in b.chunks_exact(4).enumerate() {
+                    for (k, c) in b.as_chunks::<4>().0.iter().enumerate() {
                         let v = f32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f64;
                         let t = base + k as f64 / RATE as f64;
                         let i = ((t / dur) * WAVE_N as f64) as usize;
@@ -359,7 +359,7 @@ pub fn convert_sound(input: &Path, out: &Path) -> std::result::Result<(), String
                 r.ReadSample(AUDIO, 0, None, Some(&mut flags), None, Some(&mut s))?;
                 if let Some(s) = s {
                     let b = sample_bytes(&s)?;
-                    out.extend(b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])));
+                    out.extend(b.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])));
                 }
                 if flags & EOS != 0 {
                     break;

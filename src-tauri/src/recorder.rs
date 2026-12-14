@@ -18,7 +18,7 @@ pub fn max_mbps(w: u32, h: u32, fps: u32) -> u32 {
     ((px * 50 / (1920 * 1080 * 60)) as u32).clamp(30, 150)
 }
 
-pub const RAM_BUDGET_MB: u64 = 900;
+pub const RAM_BUDGET_MB: u64 = 800;
 pub const RAM_MARGIN_SECS: u32 = 6;
 
 pub fn ram_cap_mbps(clip_seconds: u32) -> u32 {
@@ -299,9 +299,10 @@ where
 
 fn downmix(s: &[f32; 8], ch: usize) -> (f32, f32) {
     const K: f32 = std::f32::consts::FRAC_1_SQRT_2;
-    let (mut l, mut r) = match ch {
+    // no clipping here: the mixer soft-clips every track once at the end
+    match ch {
         0 | 1 => (s[0], s[0]),
-        2 => return (s[0], s[1]),
+        2 => (s[0], s[1]),
         3 => (s[0] + K * s[2], s[1] + K * s[2]),
         4 => (s[0] + K * s[2], s[1] + K * s[3]),
         5 => (s[0] + K * s[2] + K * s[3], s[1] + K * s[2] + K * s[4]),
@@ -314,11 +315,7 @@ fn downmix(s: &[f32; 8], ch: usize) -> (f32, f32) {
             }
             (l, r)
         }
-    };
-    let soft = |x: f32| if x.abs() <= 0.8 { x } else { x.signum() * (0.8 + 0.2 * ((x.abs() - 0.8) / 0.2).tanh()) };
-    l = soft(l);
-    r = soft(r);
-    (l, r)
+    }
 }
 
 pub fn device_names(loopback: bool) -> Vec<String> {
@@ -656,7 +653,7 @@ pub fn spawn_audio_to(
             let g_out = OUT_VOL.load(Ordering::Relaxed) as f32 / 100.0;
             let g_mic = MIC_VOL.load(Ordering::Relaxed) as f32 / 100.0;
             static DBG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-            if *DBG.get_or_init(|| std::env::var("LC_TEST_AUDIODBG").is_ok()) && (written / rate as u64) % 2 == 0 && (written % rate as u64) < frames as u64 {
+            if *DBG.get_or_init(|| std::env::var("LC_TEST_AUDIODBG").is_ok()) && (written / rate as u64).is_multiple_of(2) && (written % rate as u64) < frames as u64 {
                 let stat = |r: &Ring| {
                     let q = r.lock().unwrap();
                     let nan = q.iter().filter(|x| !x.is_finite()).count();

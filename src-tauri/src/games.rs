@@ -86,10 +86,6 @@ fn match_process(p: &sysinfo::Process) -> Option<Game> {
         .map(|d| d.game)
 }
 
-pub fn detect(sys: &mut System) -> Option<Game> {
-    detect_pid(sys).map(|(g, _)| g)
-}
-
 pub fn detect_pid(sys: &mut System) -> Option<(Game, u32)> {
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
@@ -247,8 +243,10 @@ fn match_installed(p: &sysinfo::Process, lib: &[Installed]) -> Option<Game> {
         return Some(i.game);
     }
     let key = "\\steamapps\\common\\";
-    let at = exe.find(key)?;
-    let rest = &p.exe()?.to_string_lossy()[at + key.len()..];
+    let orig = p.exe()?.to_string_lossy();
+    // ASCII lowercase keeps byte positions, so the index fits the original path
+    let at = orig.to_ascii_lowercase().find(key)?;
+    let rest = &orig[at + key.len()..];
     let folder = rest.split('\\').next()?;
     if folder.is_empty() || is_tool_name(folder) {
         return None;
@@ -437,12 +435,12 @@ mod tests {
     fn detect_live() {
         let mut sys = sysinfo::System::new();
         let all: Vec<_> = {
-            super::detect(&mut sys);
+            super::detect_pid(&mut sys).map(|(g, _)| g);
             sys.processes().values().filter_map(|p| super::match_process(p).map(|g| (g.name, p.name().to_string_lossy().into_owned(), p.memory() / 1_048_576))).collect()
         };
         for (g, exe, mb) in &all {
             println!("gefunden: {g:<20} {exe:<35} {mb} MB");
         }
-        println!("=> erkannt: {:?}", super::detect(&mut sys));
+        println!("=> erkannt: {:?}", super::detect_pid(&mut sys).map(|(g, _)| g));
     }
 }

@@ -66,7 +66,7 @@ fn config_by_position() -> Vec<((i32, i32), Option<Res>, String)> {
             req.header.size = std::mem::size_of::<DISPLAYCONFIG_TARGET_PREFERRED_MODE>() as u32;
             req.header.adapterId = p.targetInfo.adapterId;
             req.header.id = p.targetInfo.id;
-            let native = (DisplayConfigGetDeviceInfo(&mut req.header) == 0 && req.width > 0 && req.height > 0).then(|| Res { w: req.width, h: req.height });
+            let native = (DisplayConfigGetDeviceInfo(&mut req.header) == 0 && req.width > 0 && req.height > 0).then_some(Res { w: req.width, h: req.height });
             let mut name: DISPLAYCONFIG_TARGET_DEVICE_NAME = std::mem::zeroed();
             name.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
             name.header.size = std::mem::size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32;
@@ -151,10 +151,6 @@ pub fn selected(device: &str) -> Option<Monitor> {
 
 pub fn desktop_of(device: &str) -> Res {
     selected(device).map(|m| m.res).unwrap_or(Res { w: 1920, h: 1080 })
-}
-
-pub fn desktop() -> Res {
-    desktop_of("")
 }
 
 pub fn info_of(device: &str) -> DisplayInfo {

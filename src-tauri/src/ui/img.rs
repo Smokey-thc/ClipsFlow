@@ -141,8 +141,4 @@ impl Thumbs {
     pub fn clear(&mut self) {
         self.tex.clear();
     }
-
-    pub fn forget(&mut self, path: &Path) {
-        self.tex.remove(path);
-    }
 }

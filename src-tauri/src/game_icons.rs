@@ -93,7 +93,7 @@ unsafe fn render(icon: HICON) -> Option<Vec<u8>> {
             }
         }
     }
-    out.chunks_exact(4).any(|p| p[3] > 0).then_some(out)
+    out.as_chunks::<4>().0.iter().any(|p| p[3] > 0).then_some(out)
 }
 
 trait WideVec {

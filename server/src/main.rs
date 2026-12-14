@@ -194,7 +194,7 @@ async fn list(State(s): State<S>, headers: HeaderMap) -> ApiResult<Json<Vec<Clip
     let u = auth(&s, &headers)?;
     let clips = s.clips.lock().await;
     let mut out: Vec<ClipOut> = clips.iter().filter(|c| c.owner == u.name).map(|c| clip_out(&s, c)).collect();
-    out.sort_by(|a, b| b.created.cmp(&a.created));
+    out.sort_by_key(|c| std::cmp::Reverse(c.created));
     Ok(Json(out))
 }
 
@@ -681,7 +681,17 @@ fn cli_user(dir: &std::path::Path, args: &[String]) {
 async fn serve(dir: PathBuf) {
     let cfg = load_config(&dir);
     std::fs::create_dir_all(dir.join("clips")).expect("Datenordner fehlt");
-    cleanup_parts(&dir);
+    {
+        let dir = dir.clone();
+        tokio::spawn(async move {
+            let mut every = tokio::time::interval(std::time::Duration::from_secs(3600));
+            loop {
+                every.tick().await;
+                let d = dir.clone();
+                let _ = tokio::task::spawn_blocking(move || cleanup_parts(&d)).await;
+            }
+        });
+    }
     let clips: Vec<Clip> = read_json(&dir.join("clips.json")).unwrap_or_default();
     let bind = cfg.bind.clone();
     for e in std::fs::read_dir(dir.join("clips")).into_iter().flatten().flatten() {

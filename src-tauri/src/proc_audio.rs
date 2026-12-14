@@ -176,7 +176,7 @@ unsafe fn run((client, cap): (IAudioClient, IAudioCaptureClient), stop: &AtomicB
             {
                 let mut q = ring.lock().unwrap();
                 if flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0 || data.is_null() {
-                    q.extend(std::iter::repeat(0.0).take(frames as usize * 2));
+                    q.extend(std::iter::repeat_n(0.0, frames as usize * 2));
                 } else {
                     let s = std::slice::from_raw_parts(data as *const f32, frames as usize * 2);
                     q.extend(s.iter().map(|v| if v.is_finite() { *v } else { 0.0 }));

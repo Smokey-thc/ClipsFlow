@@ -274,7 +274,16 @@ pub fn custom_sound() -> PathBuf {
 }
 
 pub fn buffer_path(s: &Settings) -> PathBuf {
-    crate::clips::meta_dir(&clip_dir(s)).join("buffer")
+    let dir = clip_dir(s);
+    // OneDrive would upload every buffer piece, so keep the buffer local there
+    if under_onedrive(&dir) {
+        return buffer_dir();
+    }
+    crate::clips::meta_dir(&dir).join("buffer")
+}
+
+fn under_onedrive(p: &std::path::Path) -> bool {
+    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"].iter().filter_map(std::env::var_os).any(|r| !r.is_empty() && p.starts_with(r))
 }
 
 pub fn prepare_buffer(d: &std::path::Path) -> PathBuf {
@@ -316,6 +325,16 @@ mod tests {
         assert_eq!(d, p);
         assert!(d.join("native").is_dir());
         let _ = std::fs::remove_dir_all(&clips);
+    }
+
+    #[test]
+    fn buffer_not_in_onedrive() {
+        let od = std::env::temp_dir().join("lc-fake-onedrive");
+        std::env::set_var("OneDriveCommercial", &od);
+        let s = Settings { save_dir: od.join("Videos").to_string_lossy().into_owned(), ..Default::default() };
+        let p = buffer_path(&s);
+        std::env::remove_var("OneDriveCommercial");
+        assert_eq!(p, buffer_dir());
     }
 
     fn tmp(name: &str) -> PathBuf {

@@ -67,7 +67,7 @@ fn load_custom(path: &Path, gain: f32) -> Option<Vec<u8>> {
         if id == b"data" {
             let data = &raw[start..(start + len).min(raw.len())];
             let mut b = header((data.len() / 2 * 2) as u32);
-            for c in data.chunks_exact(2) {
+            for c in data.as_chunks::<2>().0 {
                 let s = i16::from_le_bytes([c[0], c[1]]) as f32 * gain;
                 b.extend_from_slice(&(s.clamp(i16::MIN as f32, i16::MAX as f32) as i16).to_le_bytes());
             }
@@ -117,6 +117,12 @@ pub fn saved(name: &str, volume: u32, custom: &Path) {
     play(format!("{id}|{volume}"), || Some(synth(tones(id), g)));
 }
 
+pub fn error(volume: u32) {
+    if volume > 0 {
+        play(format!("error|{volume}"), || Some(synth(tones("error"), gain(volume))));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -140,11 +146,5 @@ mod tests {
         super::error(70);
         std::thread::sleep(std::time::Duration::from_millis(600));
         println!("ok");
-    }
-}
-
-pub fn error(volume: u32) {
-    if volume > 0 {
-        play(format!("error|{volume}"), || Some(synth(tones("error"), gain(volume))));
     }
 }

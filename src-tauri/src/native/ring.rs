@@ -101,6 +101,8 @@ pub struct Ring {
     cur: Option<(u64, Option<BufWriter<File>>, u64, i64)>,
     mem: Option<Mem>,
     next_chunk: u64,
+    gc_from: u64,
+    cut_by_limit: bool,
     index: VecDeque<Entry>,
     newest_video: i64,
     pub sps: Vec<u8>,
@@ -116,6 +118,7 @@ impl Ring {
         Ok(r)
     }
 
+    #[cfg(test)]
     pub fn ram_bytes(&self) -> u64 {
         self.mem.as_ref().map(|m| ((m.blocks.len() + m.spare.len()) * BLOCK) as u64).unwrap_or(0)
     }
@@ -135,6 +138,8 @@ impl Ring {
             cur: None,
             mem: None,
             next_chunk: 0,
+            gc_from: 0,
+            cut_by_limit: false,
             index: VecDeque::new(),
             newest_video: 0,
             sps: Vec::new(),
@@ -154,9 +159,6 @@ impl Ring {
                     self.sps = sps;
                     self.pps = pps;
                 }
-            }
-            if self.mem.is_some() {
-                self.next_chunk = 0;
             }
             let rotate = self.mem.is_none() && match &self.cur {
                 None => true,
@@ -199,6 +201,7 @@ impl Ring {
                 cut = true;
             }
             if cut {
+                self.cut_by_limit = true;
                 while self.index.front().map(|e| !(e.track == VIDEO && e.key)).unwrap_or(false) && self.index.len() > 1 {
                     self.index.pop_front();
                 }
@@ -222,13 +225,15 @@ impl Ring {
                 m.release_before(off);
                 return;
             }
-            for id in first.saturating_sub(50)..first {
-                let p = self.path(id);
-                if p.exists() {
-                    let _ = std::fs::remove_file(p);
-                }
+            for id in self.gc_from..first {
+                let _ = std::fs::remove_file(self.path(id));
             }
+            self.gc_from = self.gc_from.max(first);
         }
+    }
+
+    pub fn cut_by_limit(&self) -> bool {
+        self.cut_by_limit
     }
 
     pub fn buffered_secs(&self) -> u32 {
@@ -247,7 +252,7 @@ impl Ring {
             .iter()
             .filter(|e| e.track == VIDEO && e.key && e.pts <= from)
             .map(|e| e.pts)
-            .last()
+            .next_back()
             .or_else(|| self.index.iter().find(|e| e.track == VIDEO && e.key).map(|e| e.pts));
         let Some(start) = start_key else { return Ok((vec![], vec![])) };
         let pos = self.index.iter().position(|e| e.track == VIDEO && e.key && e.pts == start).unwrap_or(0);
@@ -318,6 +323,7 @@ mod tests {
         let files = std::fs::read_dir(&dir).unwrap().count();
         if mem {
             assert_eq!(files, 0);
+            assert!(!r.cut_by_limit());
             assert!(r.ram_bytes() > 0 && r.ram_bytes() < 64 << 20);
         } else {
             assert!(files > 0 && files <= 6, "{files}");
@@ -363,7 +369,7 @@ mod tests {
     #[test]
     fn ram_budget_for_five_minutes() {
         let cap = crate::recorder::ram_cap_mbps(300);
-        assert_eq!(cap, 23);
+        assert_eq!(cap, 20);
         let mb = cap as u64 * (300 + crate::recorder::RAM_MARGIN_SECS) as u64 / 8;
         assert!(mb < 1000, "{mb} MB");
         assert_eq!(crate::recorder::ram_cap_mbps(30), 150);
@@ -377,6 +383,7 @@ mod tests {
             r.push(VIDEO, &Packet { data: vec![(i % 251) as u8; 50_000], pts: i * 166_666, dur: 166_666, key: i % 60 == 0 }).unwrap();
         }
         assert!(r.ram_bytes() <= 26 << 20, "{} MB", r.ram_bytes() >> 20);
+        assert!(r.cut_by_limit());
         let (v, _) = r.snapshot(300, None).unwrap();
         assert!(v[0].key);
         let mut rd = r.reader();

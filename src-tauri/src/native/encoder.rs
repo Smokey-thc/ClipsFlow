@@ -168,6 +168,7 @@ pub struct VideoEncoder {
     pub name: String,
     pub mode: String,
     api: Option<ICodecAPI>,
+    codec: Option<ICodecAPI>,
     base_qp: u64,
     pub qp: u64,
     qp_works: bool,
@@ -351,6 +352,7 @@ impl VideoEncoder {
         step("Start", mft.ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0))?;
         let qp_set = mode.iter().find_map(|m| m.strip_prefix("QP ").and_then(|v| v.parse::<u64>().ok()));
         let api = if qp_set.is_some() { mft.cast::<ICodecAPI>().ok() } else { None };
+        let codec = mft.cast::<ICodecAPI>().ok();
         let mode = mode.join(", ");
         log.line(&format!(
             "Encoder bereit: \"{name}\" ({}) {w}×{h} @ {fps} · {mode} · liefert Speicher selbst: {provides_samples}",
@@ -370,6 +372,7 @@ impl VideoEncoder {
             name: name.to_string(),
             mode,
             api,
+            codec,
             base_qp: qp_set.unwrap_or(0),
             qp: qp_set.unwrap_or(0),
             qp_works: qp_set.is_some(),
@@ -436,11 +439,10 @@ impl VideoEncoder {
             } else if t == METransformHaveOutput.0 as u32 {
                 self.ev_have += 1;
                 self.pull(out, log)?;
-            } else if t != MEError.0 as u32 {
-                if self.ev_other.len() < 8 && !self.ev_other.contains(&t) {
+            } else if t != MEError.0 as u32
+                && self.ev_other.len() < 8 && !self.ev_other.contains(&t) {
                     self.ev_other.push(t);
                 }
-            }
             if t == MEError.0 as u32 {
                 let st = unsafe { ev.GetStatus() }.unwrap_or_default();
                 log.line(&format!("Encoder meldet Fehler: {}", hr(&windows::core::Error::from(st))));
@@ -492,6 +494,10 @@ impl VideoEncoder {
 
     pub fn diag(&self) -> String {
         format!("Encoder-Meldungen: {}× will Bild, {}× hat Ausgabe, andere {:?}, Bilder übergeben {}, Eingabe-Fehler {}", self.ev_need, self.ev_have, self.ev_other, self.pushed, self.push_err)
+    }
+
+    pub fn force_key(&self) -> bool {
+        self.codec.as_ref().is_some_and(|c| unsafe { c.SetValue(&CODECAPI_AVEncVideoForceKeyFrame, &var_u32(1)) }.is_ok())
     }
 
     pub fn has_credit(&self) -> bool {

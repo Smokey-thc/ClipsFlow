@@ -135,7 +135,7 @@ fn player_bar(app: &mut App, ui: &mut Ui, bar: Rect) {
     if hover || dragging {
         let p = ui.painter();
         glow(p, pop.translate(Vec2::new(0.0, 6.0)), 12.0, Color32::from_black_alpha(140), 16.0);
-        p.rect(pop, cr(12.0), Color32::from_rgba_unmultiplied(16, 16, 26, 240), Stroke::new(1.0, line2()), StrokeKind::Inside);
+        p.rect(pop, cr(12.0), Color32::from_rgba_unmultiplied(16, 16, 26, 240), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
         let track = Rect::from_center_size(pop.center(), Vec2::new(8.0, pop.height() - 24.0));
         let vol = if muted { 0 } else { app.volume };
         let k = vol as f32 / 100.0;
@@ -211,7 +211,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let g = app.game_of(&c.game_id);
     glow(ui.painter(), pr.translate(Vec2::new(0.0, 14.0)).shrink(24.0), 18.0, alpha(hex(g.c), 0.25), 40.0);
     paint_video(app, ui, pr, 18.0);
-    ui.painter().rect_stroke(pr, cr(18.0), Stroke::new(1.0, line2()), StrokeKind::Inside);
+    ui.painter().rect_stroke(pr, cr(18.0), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
     let gtag = if c.game.is_empty() { "CLIP".to_string() } else { c.game.to_uppercase() };
     ui.painter().text(pr.left_top() + Vec2::new(20.0, 22.0), Align2::LEFT_CENTER, gtag, font(11.0, W::Black), white(0.75));
     let area = Rect::from_min_max(pr.min, Pos2::new(pr.right(), pr.bottom() - 60.0));
@@ -226,7 +226,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         let bc = pr.center();
         let hover = resp.hovered();
         ui.painter().circle_filled(bc, if hover { 38.0 } else { 34.0 }, white(0.16));
-        ui.painter().circle_stroke(bc, if hover { 38.0 } else { 34.0 }, Stroke::new(1.0, white(0.25)));
+        ui.painter().circle_stroke(bc, if hover { 38.0 } else { 34.0 }, Stroke::new(1.0_f32, white(0.25)));
         icon_at(ui, "play", bc + Vec2::new(2.0, 0.0), 30.0, Color32::WHITE);
     }
     ui.scope_builder(egui::UiBuilder::new().max_rect(pr), |ui| {
@@ -272,13 +272,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     let xs = |t: f64| tl.left() + (t / d).clamp(0.0, 1.0) as f32 * tl.width();
     let range = Rect::from_min_max(Pos2::new(xs(app.trim.0), tl.top()), Pos2::new(xs(app.trim.1), tl.bottom()));
-    ui.painter().rect(range, cr(10.0), alpha(ACCENT, 0.07), Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+    ui.painter().rect(range, cr(10.0), alpha(ACCENT, 0.07), Stroke::new(2.0_f32, ACCENT), StrokeKind::Inside);
     let mut seek_to = None;
     for (k, x) in [(0, range.left()), (1, range.right())] {
         let hr = Rect::from_center_size(Pos2::new(if k == 0 { x + 5.0 } else { x - 5.0 }, tl.center().y), Vec2::new(14.0, tl.height()));
         let resp = ui.interact(hr.expand2(Vec2::new(4.0, 0.0)), ui.id().with(("handle", k)), Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
         grad_rect(ui.painter(), hr, 6.0, &app.grad, Color32::WHITE);
-        ui.painter().line_segment([hr.center() - Vec2::new(0.0, 8.0), hr.center() + Vec2::new(0.0, 8.0)], Stroke::new(2.0, white(0.8)));
+        ui.painter().line_segment([hr.center() - Vec2::new(0.0, 8.0), hr.center() + Vec2::new(0.0, 8.0)], Stroke::new(2.0_f32, white(0.8)));
         if resp.dragged() {
             if let Some(pp) = resp.interact_pointer_pos() {
                 let t = ((pp.x - tl.left()) / tl.width()).clamp(0.0, 1.0) as f64 * d;
@@ -307,7 +307,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
     let pos = app.player.as_ref().map(|p| p.position()).unwrap_or(0.0);
     let px = xs(pos);
-    ui.painter().line_segment([Pos2::new(px, tl.top() - 4.0), Pos2::new(px, tl.bottom() + 4.0)], Stroke::new(2.0, Color32::WHITE));
+    ui.painter().line_segment([Pos2::new(px, tl.top() - 4.0), Pos2::new(px, tl.bottom() + 4.0)], Stroke::new(2.0_f32, Color32::WHITE));
     ui.painter().circle_filled(Pos2::new(px, tl.top() - 4.0), 4.0, Color32::WHITE);
     for k in 0..=4 {
         let f = k as f32 / 4.0;
@@ -340,11 +340,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         ui.painter().text(Pos2::new(inner.left(), y + 10.0), Align2::LEFT_CENTER, k, font(12.5, W::Regular), TEXT3);
         ui.painter().text(Pos2::new(inner.right(), y + 10.0), Align2::RIGHT_CENTER, v, font(12.5, W::Semi), TEXT);
         y += 30.0;
-        ui.painter().line_segment([Pos2::new(inner.left(), y - 5.0), Pos2::new(inner.right(), y - 5.0)], Stroke::new(1.0, line()));
+        ui.painter().line_segment([Pos2::new(inner.left(), y - 5.0), Pos2::new(inner.right(), y - 5.0)], Stroke::new(1.0_f32, line()));
     }
     y += 12.0;
     let bw = inner.width();
-    let mut place = |app: &mut App, ui: &mut Ui, y: &mut f32, b: ButtonSpec| -> bool {
+    let place = |app: &mut App, ui: &mut Ui, y: &mut f32, b: ButtonSpec| -> bool {
         let r = Rect::from_min_size(Pos2::new(inner.left(), *y), Vec2::new(bw, 42.0));
         *y += 50.0;
         let resp = ui.interact(r, ui.id().with(("side", b.label)), if b.enabled { Sense::click() } else { Sense::hover() });

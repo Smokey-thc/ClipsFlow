@@ -96,7 +96,7 @@ pub fn art(ui: &Ui, rect: Rect, game: &Game, radius: f32, big: bool) {
     glow(&p, Rect::from_center_size(rect.left_bottom(), s * Vec2::new(0.9, 0.9)), s.y * 0.45, alpha(c2, 0.45), s.y * 0.6);
     let fs = if big { s.y * 0.62 } else { s.y * 0.58 };
     p.text(rect.right_bottom() + Vec2::new(-s.x * 0.04, s.y * 0.1), Align2::RIGHT_BOTTOM, game.mark, font(fs, W::Black), white(0.06));
-    p.rect_stroke(rect, cr(radius), Stroke::new(1.0, white(0.04)), StrokeKind::Inside);
+    p.rect_stroke(rect, cr(radius), Stroke::new(1.0_f32, white(0.04)), StrokeKind::Inside);
 }
 
 fn thumb_image(app: &mut App, ui: &Ui, rect: Rect, c: &LocalClip, radius: f32) {
@@ -177,7 +177,7 @@ fn search_box(app: &mut App, ui: &mut Ui) {
     if focused {
         p.rect_filled(rect.expand(4.0), cr(14.0), alpha(ACCENT, 0.15));
     }
-    p.rect(rect, cr(10.0), white(if focused { 0.06 } else { 0.04 }), Stroke::new(1.0, if focused { alpha(ACCENT, 0.6) } else { line2() }), StrokeKind::Inside);
+    p.rect(rect, cr(10.0), white(if focused { 0.06 } else { 0.04 }), Stroke::new(1.0_f32, if focused { alpha(ACCENT, 0.6) } else { line2() }), StrokeKind::Inside);
     icon_at(ui, "search", Pos2::new(rect.left() + 20.0, rect.center().y), 16.0, TEXT3);
     let kw = keycaps_width(ui, "Ctrl+K", false);
     keycaps(ui, Pos2::new(rect.right() - 8.0 - kw, rect.center().y), "Ctrl+K", false, false);
@@ -238,7 +238,7 @@ pub fn clips(app: &mut App, ui: &mut Ui) {
             if on {
                 p.rect_filled(r, cr(16.0), Color32::WHITE);
             } else {
-                p.rect(r, cr(16.0), white(if resp.hovered() { 0.08 } else { 0.04 }), Stroke::new(1.0, line2()), StrokeKind::Inside);
+                p.rect(r, cr(16.0), white(if resp.hovered() { 0.08 } else { 0.04 }), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
             }
             let mut x = r.left() + 13.0;
             if let Some(c) = col {
@@ -254,7 +254,7 @@ pub fn clips(app: &mut App, ui: &mut Ui) {
             let b = ButtonSpec::new("Auswählen").icon("check-box").small();
             let r = button(ui, b, &app.grad);
             if app.selecting {
-                ui.painter().rect_stroke(r.rect, cr(10.0), Stroke::new(1.0, alpha(ACCENT, 0.6)), StrokeKind::Inside);
+                ui.painter().rect_stroke(r.rect, cr(10.0), Stroke::new(1.0_f32, alpha(ACCENT, 0.6)), StrokeKind::Inside);
             }
             if r.clicked() {
                 app.selecting = !app.selecting;
@@ -342,7 +342,7 @@ fn empty_box(ui: &mut Ui, title: &str, sub: &str) {
     let w = ui.available_width();
     let (r, _) = ui.allocate_exact_size(Vec2::new(w, 120.0), Sense::hover());
     let p = ui.painter();
-    p.rect(r, cr(14.0), white(0.02), Stroke::new(1.0, line()), StrokeKind::Inside);
+    p.rect(r, cr(14.0), white(0.02), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
     p.text(r.center() - Vec2::new(0.0, 11.0), Align2::CENTER_CENTER, title, font(14.0, W::Bold), TEXT);
     p.text(r.center() + Vec2::new(0.0, 12.0), Align2::CENTER_CENTER, sub, font(12.5, W::Regular), TEXT3);
 }
@@ -352,7 +352,7 @@ fn featured(app: &mut App, ui: &mut Ui) {
     if app.clips.is_empty() {
         let (r, _) = ui.allocate_exact_size(Vec2::new(w, 200.0), Sense::hover());
         let p = ui.painter();
-        p.rect(r, cr(18.0), white(0.02), Stroke::new(1.0, line2()), StrokeKind::Inside);
+        p.rect(r, cr(18.0), white(0.02), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
         p.text(r.center() - Vec2::new(0.0, 22.0), Align2::CENTER_CENTER, "Noch keine Clips", font(17.0, W::Bold), TEXT);
         let hk = if app.settings.hotkey_clip.is_empty() { "F8".to_string() } else { app.settings.hotkey_clip.clone() };
         let t1 = "Starte ein Spiel und drück ";
@@ -389,7 +389,7 @@ fn featured(app: &mut App, ui: &mut Ui) {
     mesh.add_triangle(0, 1, 2);
     mesh.add_triangle(0, 2, 3);
     p.add(Shape::mesh(mesh));
-    p.rect_stroke(main, cr(18.0), Stroke::new(1.0, if resp.hovered() { alpha(gc, 0.5) } else { line2() }), StrokeKind::Inside);
+    p.rect_stroke(main, cr(18.0), Stroke::new(1.0_f32, if resp.hovered() { alpha(gc, 0.5) } else { line2() }), StrokeKind::Inside);
     let x = main.left() + 26.0;
     let mut y = main.bottom() - 136.0;
     icon_at(ui, "star-fill", Pos2::new(x + 6.0, y), 13.0, Color32::from_rgb(255, 200, 80));
@@ -496,7 +496,7 @@ fn clip_card(app: &mut App, ui: &mut Ui, r: Rect, th: f32, i: usize) {
     art(ui, thumb, &g, 12.0, false);
     thumb_image(app, ui, thumb, &c, 12.0);
     let p = ui.painter();
-    p.rect_stroke(thumb, cr(12.0), Stroke::new(if sel { 2.0 } else { 1.0 }, if sel { ACCENT } else if hover { alpha(gc, 0.6) } else { line() }), StrokeKind::Inside);
+    p.rect_stroke(thumb, cr(12.0), Stroke::new(if sel { 2.0 } else { 1.0_f32 }, if sel { ACCENT } else if hover { alpha(gc, 0.6) } else { line() }), StrokeKind::Inside);
     let gname = if c.game.is_empty() { g.name.to_string() } else { c.game.clone() };
     let tf = font(11.0, W::Bold);
     let tw = text_w(ui, &gname, &tf) + 34.0;
@@ -532,7 +532,7 @@ fn clip_card(app: &mut App, ui: &mut Ui, r: Rect, th: f32, i: usize) {
             grad_rect(p, fr, 7.0, &app.grad, Color32::WHITE);
             icon_at(ui, "check", fr.center(), 16.0, Color32::WHITE);
         } else {
-            p.rect(fr, cr(7.0), Color32::from_black_alpha(120), Stroke::new(1.5, white(0.6)), StrokeKind::Inside);
+            p.rect(fr, cr(7.0), Color32::from_black_alpha(120), Stroke::new(1.5_f32, white(0.6)), StrokeKind::Inside);
         }
     } else if hover || c.fav {
         let fresp = ui.interact(fr, ui.id().with(("fav", &c.path)), Sense::click()).on_hover_text("Favorit");
@@ -612,12 +612,12 @@ pub fn clip_menu(app: &mut App, ctx: &egui::Context) {
         }
         let p = ui.painter();
         glow(p, menu.translate(Vec2::new(0.0, 10.0)), 14.0, Color32::from_black_alpha(150), 26.0);
-        p.rect(menu, cr(14.0), Color32::from_rgb(22, 21, 36), Stroke::new(1.0, line2()), StrokeKind::Inside);
+        p.rect(menu, cr(14.0), Color32::from_rgb(22, 21, 36), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
         ui.interact(menu, egui::Id::new("clip-menu-bg"), Sense::click());
         let mut y = menu.top() + pad;
         for (i, (label, ic, danger, act)) in items.iter().enumerate() {
             if *danger {
-                ui.painter().hline(menu.left() + 12.0..=menu.right() - 12.0, y + 4.0, Stroke::new(1.0, line()));
+                ui.painter().hline(menu.left() + 12.0..=menu.right() - 12.0, y + 4.0, Stroke::new(1.0_f32, line()));
                 y += 9.0;
             }
             let ir = Rect::from_min_size(Pos2::new(menu.left() + pad, y), Vec2::new(w - pad * 2.0, row));
@@ -756,7 +756,7 @@ pub fn record(app: &mut App, ui: &mut Ui) {
     let (hero, _) = ui.allocate_exact_size(Vec2::new(w, 250.0), Sense::hover());
     let p = ui.painter();
     glow(p, hero.translate(Vec2::new(0.0, 16.0)).shrink(30.0), 22.0, alpha(c, if st.running { 0.18 } else { 0.08 }), 50.0);
-    p.rect(hero, cr(22.0), Color32::from_rgb(16, 15, 26), Stroke::new(1.0, if st.running { alpha(c, 0.45) } else { line2() }), StrokeKind::Inside);
+    p.rect(hero, cr(22.0), Color32::from_rgb(16, 15, 26), Stroke::new(1.0_f32, if st.running { alpha(c, 0.45) } else { line2() }), StrokeKind::Inside);
     let pc = p.with_clip_rect(hero.shrink(1.0));
     glow(&pc, Rect::from_center_size(hero.right_top() + Vec2::new(-120.0, 10.0), Vec2::new(520.0, 300.0)), 140.0, alpha(c, 0.13), 200.0);
     glow(&pc, Rect::from_center_size(hero.left_bottom() + Vec2::new(80.0, 0.0), Vec2::new(460.0, 260.0)), 130.0, alpha(c2, 0.08), 200.0);
@@ -822,7 +822,7 @@ pub fn record(app: &mut App, ui: &mut Ui) {
         }
         let r = Rect::from_min_size(Pos2::new(cx, cy - 13.0), Vec2::new(cw, 26.0));
         let resp = ui.interact(r, ui.id().with(("chip", &ch)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Klicken zum Ändern");
-        ui.painter().rect(r, cr(13.0), white(if resp.hovered() { 0.08 } else { 0.05 }), Stroke::new(1.0, line()), StrokeKind::Inside);
+        ui.painter().rect(r, cr(13.0), white(if resp.hovered() { 0.08 } else { 0.05 }), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
         ui.painter().text(r.center(), Align2::CENTER_CENTER, &ch, cf.clone(), TEXT2);
         if resp.clicked() {
             app.show(View::Settings);
@@ -834,9 +834,9 @@ pub fn record(app: &mut App, ui: &mut Ui) {
     let resp = ui.interact(cr_, ui.id().with("clipnow"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     glow(p, Rect::from_center_size(center, Vec2::splat(120.0)), 60.0, alpha(REC, if resp.hovered() { 0.4 } else { 0.25 }), 40.0);
-    p.circle_stroke(center, 66.0, Stroke::new(4.0, alpha(REC, 0.55)));
+    p.circle_stroke(center, 66.0, Stroke::new(4.0_f32, alpha(REC, 0.55)));
     p.circle_filled(center, 58.0, Color32::from_rgb(26, 16, 28));
-    p.circle_stroke(center, 58.0, Stroke::new(1.0, white(0.1)));
+    p.circle_stroke(center, 58.0, Stroke::new(1.0_f32, white(0.1)));
     p.circle_filled(center - Vec2::new(0.0, 12.0), 7.0, REC);
     p.text(center + Vec2::new(0.0, 12.0), Align2::CENTER_CENTER, "CLIP", font(13.0, W::Black), Color32::WHITE);
     if resp.clicked() {
@@ -886,7 +886,7 @@ pub fn record(app: &mut App, ui: &mut Ui) {
             mine.push((g, 0));
         }
     }
-    mine.sort_by(|a, b| (running_id != Some(a.0.id), std::cmp::Reverse(a.1), a.0.name.to_lowercase()).cmp(&(running_id != Some(b.0.id), std::cmp::Reverse(b.1), b.0.name.to_lowercase())));
+    mine.sort_by_key(|a| (running_id != Some(a.0.id), std::cmp::Reverse(a.1), a.0.name.to_lowercase()));
     ui.horizontal(|ui| {
         ui.label(rt("Deine Spiele", 17.0, W::Black, TEXT));
         ui.label(rt(format!("{} Spiele · installiert oder mit Clips", mine.len()), 13.0, W::Regular, TEXT3));
@@ -913,8 +913,8 @@ pub fn record(app: &mut App, ui: &mut Ui) {
             if active {
                 glow(p, r, 14.0, alpha(gc, 0.25), 18.0);
             }
-            p.rect(r, cr(14.0), if resp.hovered() && n > 0 { white(0.06) } else { glass() }, Stroke::new(1.0, if active { alpha(gc, 0.6) } else { line() }), StrokeKind::Inside);
-            game_badge(ui, Rect::from_center_size(Pos2::new(r.left() + 30.0, r.center().y), Vec2::splat(34.0)), &gg, 11.5);
+            p.rect(r, cr(14.0), if resp.hovered() && n > 0 { white(0.06) } else { glass() }, Stroke::new(1.0_f32, if active { alpha(gc, 0.6) } else { line() }), StrokeKind::Inside);
+            game_badge(ui, Rect::from_center_size(Pos2::new(r.left() + 30.0, r.center().y), Vec2::splat(34.0)), gg, 11.5);
             let nf = font(13.0, W::Bold);
             ui.painter().text(Pos2::new(r.left() + 58.0, r.center().y - 8.0), Align2::LEFT_CENTER, ellipsize(ui, gg.name, &nf, tw - 70.0), nf, TEXT);
             let sub = if active { "● Läuft gerade".to_string() } else if n > 0 { format!("{n} Clip{} ansehen", if n == 1 { "" } else { "s" }) } else { "Installiert".into() };
@@ -977,7 +977,7 @@ pub fn shared(app: &mut App, ui: &mut Ui) {
         Some(Err(_)) => {
             let (r, _) = ui.allocate_exact_size(Vec2::new(w, 150.0), Sense::hover());
             let p = ui.painter();
-            p.rect(r, cr(14.0), white(0.02), Stroke::new(1.0, line()), StrokeKind::Inside);
+            p.rect(r, cr(14.0), white(0.02), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
             p.text(r.center() - Vec2::new(0.0, 36.0), Align2::CENTER_CENTER, "Noch kein Server verbunden", font(14.0, W::Bold), TEXT);
             p.text(r.center() - Vec2::new(0.0, 12.0), Align2::CENTER_CENTER, "Trag deine Server-Adresse und deinen Zugangsschlüssel ein.", font(12.5, W::Regular), TEXT3);
             let b = ButtonSpec::new("Zu den Einstellungen").kind(Btn::Primary);
@@ -1046,7 +1046,7 @@ fn settings_card(ui: &mut Ui, title: &str, accent: bool, body: impl FnOnce(&mut 
     let w = ui.available_width();
     let frame = egui::Frame::NONE
         .fill(glass())
-        .stroke(Stroke::new(1.0, if accent { alpha(ACCENT, 0.35) } else { line() }))
+        .stroke(Stroke::new(1.0_f32, if accent { alpha(ACCENT, 0.35) } else { line() }))
         .corner_radius(cr(16.0))
         .inner_margin(egui::Margin { left: 22, right: 22, top: 18, bottom: 10 });
     frame.show(ui, |ui| {
@@ -1061,7 +1061,7 @@ fn settings_card(ui: &mut Ui, title: &str, accent: bool, body: impl FnOnce(&mut 
 fn divider(ui: &mut Ui) {
     let w = ui.available_width();
     let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
-    ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0, line()));
+    ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0_f32, line()));
 }
 
 fn combo(ui: &mut Ui, id: &str, current: &str, options: &[(String, String)], width: f32) -> Option<String> {
@@ -1087,7 +1087,7 @@ fn slider(ui: &mut Ui, id: &str, val: u32, min: u32, max: u32, step: u32, grad: 
     grad_rect(p, Rect::from_min_size(track.min, Vec2::new(track.width() * k, 6.0)), 3.0, grad, Color32::WHITE);
     let knob = Pos2::new(track.left() + track.width() * k, track.center().y);
     p.circle_filled(knob, 8.0, Color32::WHITE);
-    p.circle_stroke(knob, 8.0, Stroke::new(2.0, ACCENT));
+    p.circle_stroke(knob, 8.0, Stroke::new(2.0_f32, ACCENT));
     p.text(Pos2::new(rect.right(), rect.center().y), Align2::RIGHT_CENTER, format!("{val} %"), font(12.5, W::Semi), TEXT2);
     let _ = id;
     let mut new = None;
@@ -1117,7 +1117,7 @@ pub fn settings(app: &mut App, ui: &mut Ui) {
         if on {
             glow(ui.painter(), r.shrink(6.0).translate(Vec2::new(0.0, 4.0)), 9.0, alpha(ACCENT, 0.16), 12.0);
             grad_rect(ui.painter(), r, 9.0, &app.grad, Color32::from_white_alpha(52));
-            ui.painter().rect_stroke(r, cr(9.0), Stroke::new(1.0, alpha(ACCENT, 0.5)), StrokeKind::Inside);
+            ui.painter().rect_stroke(r, cr(9.0), Stroke::new(1.0_f32, alpha(ACCENT, 0.5)), StrokeKind::Inside);
         } else if resp.hovered() {
             ui.painter().rect_filled(r, cr(9.0), white(0.05));
         }
@@ -1230,7 +1230,7 @@ fn tab_rec(app: &mut App, ui: &mut Ui) {
             let t = ellipsize(ui, &enc, &f, 300.0);
             let tw = text_w(ui, &t, &f) + 24.0;
             let (r, _) = ui.allocate_exact_size(Vec2::new(tw, 30.0), Sense::hover());
-            ui.painter().rect(r, cr(15.0), white(0.05), Stroke::new(1.0, line()), StrokeKind::Inside);
+            ui.painter().rect(r, cr(15.0), white(0.05), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
             ui.painter().text(r.center(), Align2::CENTER_CENTER, t, f, TEXT2);
         });
         divider(ui);
@@ -1261,9 +1261,9 @@ fn tab_rec(app: &mut App, ui: &mut Ui) {
         };
         let drive = crate::settings::clip_dir(&s).to_string_lossy().chars().take(2).collect::<String>();
         let rdesc = if s.buffer_ram {
-            format!("Die letzten Minuten liegen im Arbeitsspeicher – deine SSD wird gar nicht beschrieben · braucht ca. {need_gb:.1} GB, nie mehr als 0,9 GB, von {ram_gb:.0} GB RAM")
+            format!("Die letzten Minuten liegen im Arbeitsspeicher – deine SSD wird gar nicht beschrieben · braucht ca. {need_gb:.1} GB, nie mehr als 0,8 GB, von {ram_gb:.0} GB RAM")
         } else {
-            format!("Aus: Puffer liegt auf {drive} neben deinen Clips · An: im Arbeitsspeicher, schont die SSD, braucht ca. {need_gb:.1} GB (max. 0,9 GB) von {ram_gb:.0} GB RAM")
+            format!("Aus: Puffer liegt auf {drive} neben deinen Clips · An: im Arbeitsspeicher, schont die SSD, braucht ca. {need_gb:.1} GB (max. 0,8 GB) von {ram_gb:.0} GB RAM")
         };
         setting_row(ui, "Puffer im RAM", &rdesc, false, true, |ui| {
             if ram_gb < 12.0 && !s.buffer_ram {
@@ -1351,7 +1351,7 @@ fn bench_card(app: &mut App, ui: &mut Ui) {
             let rec = st.done && st.recommended == Some(k);
             let active = bench::matches(&app.settings, p);
             let pt = ui.painter();
-            pt.rect(r, cr(14.0), if rec { Color32::from_rgb(38, 26, 52) } else { Color32::from_rgb(28, 28, 32) }, Stroke::new(1.0, if rec { alpha(ACCENT, 0.6) } else { line() }), StrokeKind::Inside);
+            pt.rect(r, cr(14.0), if rec { Color32::from_rgb(38, 26, 52) } else { Color32::from_rgb(28, 28, 32) }, Stroke::new(1.0_f32, if rec { alpha(ACCENT, 0.6) } else { line() }), StrokeKind::Inside);
             let x = r.left() + 16.0;
             let mut y = r.top() + 22.0;
             pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, p.name, font(16.0, W::Black), TEXT);
@@ -1368,7 +1368,7 @@ fn bench_card(app: &mut App, ui: &mut Ui) {
             let out = res.map(|o| o.out).unwrap_or_else(|| bench::scaled(bench::base_res(&app.settings), p.max_height).unwrap_or(bench::base_res(&app.settings)));
             pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, format!("{}p · {} FPS · {}", out.h, p.fps, quality_name(p.quality)), font(12.5, W::Semi), TEXT2);
             y += 14.0;
-            pt.line_segment([Pos2::new(x, y), Pos2::new(r.right() - 16.0, y)], Stroke::new(1.0, line()));
+            pt.line_segment([Pos2::new(x, y), Pos2::new(r.right() - 16.0, y)], Stroke::new(1.0_f32, line()));
             y += 16.0;
             let row = |y: f32, k: &str, v: String, c: Color32| {
                 pt.text(Pos2::new(x, y), Align2::LEFT_CENTER, k, font(12.0, W::Regular), TEXT3);
@@ -1399,7 +1399,7 @@ fn bench_card(app: &mut App, ui: &mut Ui) {
             }
             let br = Rect::from_min_size(Pos2::new(x, r.bottom() - 44.0), Vec2::new(cw - 32.0, 32.0));
             if active {
-                pt.rect(br, cr(9.0), alpha(GREEN, 0.10), Stroke::new(1.0, alpha(GREEN, 0.4)), StrokeKind::Inside);
+                pt.rect(br, cr(9.0), alpha(GREEN, 0.10), Stroke::new(1.0_f32, alpha(GREEN, 0.4)), StrokeKind::Inside);
                 pt.text(br.center(), Align2::CENTER_CENTER, "✓ Aktiv", font(12.5, W::Semi), GREEN);
             } else if st.done && res.is_some_and(|o| o.error.is_none()) {
                 let resp = ui.interact(br, ui.id().with(("bench_apply", k)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -1598,7 +1598,7 @@ fn tab_feedback(app: &mut App, ui: &mut Ui) {
                 test_all = true;
             }
             let (r, _) = ui.allocate_exact_size(Vec2::new(120.0, 68.0), Sense::hover());
-            ui.painter().rect(r, cr(8.0), white(0.04), Stroke::new(1.0, line2()), StrokeKind::Inside);
+            ui.painter().rect(r, cr(8.0), white(0.04), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
             for (k, (id, label)) in pos.iter().enumerate() {
                 let (cx, cy) = (k % 3, k / 3);
                 let pr = Rect::from_min_size(Pos2::new(r.left() + 6.0 + cx as f32 * 37.0, r.top() + 6.0 + cy as f32 * 30.0), Vec2::new(34.0, 26.0));
@@ -1653,15 +1653,15 @@ fn tab_keys(app: &mut App, ui: &mut Ui) {
                 let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Klicken zum Ändern");
                 let p = ui.painter();
                 if recording {
-                    p.rect(r, cr(10.0), alpha(ACCENT, 0.15), Stroke::new(1.5, ACCENT), StrokeKind::Inside);
+                    p.rect(r, cr(10.0), alpha(ACCENT, 0.15), Stroke::new(1.5_f32, ACCENT), StrokeKind::Inside);
                     p.text(r.center(), Align2::CENTER_CENTER, "Taste drücken … (Esc = Abbruch)", font(12.5, W::Semi), TEXT);
                 } else {
                     let hov = resp.hovered();
                     if val.is_empty() {
-                        p.rect(r, cr(10.0), alpha(ACCENT, if hov { 0.16 } else { 0.08 }), Stroke::new(1.0, alpha(ACCENT, if hov { 0.9 } else { 0.55 })), StrokeKind::Inside);
+                        p.rect(r, cr(10.0), alpha(ACCENT, if hov { 0.16 } else { 0.08 }), Stroke::new(1.0_f32, alpha(ACCENT, if hov { 0.9 } else { 0.55 })), StrokeKind::Inside);
                         p.text(r.center(), Align2::CENTER_CENTER, "+  Taste festlegen", font(13.0, W::Semi), TEXT);
                     } else {
-                        p.rect(r, cr(10.0), if hov { Color32::from_rgb(38, 38, 44) } else { SOLID2 }, Stroke::new(1.0, if hov { alpha(ACCENT, 0.7) } else { Color32::from_rgb(58, 58, 66) }), StrokeKind::Inside);
+                        p.rect(r, cr(10.0), if hov { Color32::from_rgb(38, 38, 44) } else { SOLID2 }, Stroke::new(1.0_f32, if hov { alpha(ACCENT, 0.7) } else { Color32::from_rgb(58, 58, 66) }), StrokeKind::Inside);
                         let kw = keycaps_width(ui, val, true);
                         keycaps(ui, Pos2::new(r.center().x - kw / 2.0, r.center().y), val, true, false);
                     }
@@ -1803,7 +1803,7 @@ fn tab_general(app: &mut App, ui: &mut Ui) {
 fn pos_picker(ui: &mut Ui, id: &str, current: &str, grad: &TextureHandle) -> Option<String> {
     let pos = [("tl", "oben links"), ("tc", "oben Mitte"), ("tr", "oben rechts"), ("bl", "unten links"), ("bc", "unten Mitte"), ("br", "unten rechts")];
     let (r, _) = ui.allocate_exact_size(Vec2::new(120.0, 68.0), Sense::hover());
-    ui.painter().rect(r, cr(8.0), white(0.04), Stroke::new(1.0, line2()), StrokeKind::Inside);
+    ui.painter().rect(r, cr(8.0), white(0.04), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
     let mut out = None;
     for (k, (p, label)) in pos.iter().enumerate() {
         let (cx, cy) = (k % 3, k / 3);
@@ -1848,7 +1848,7 @@ fn tab_clip(app: &mut App, ui: &mut Ui) {
     card(ui.painter(), row, 16.0);
     let screen = Rect::from_min_size(row.min + Vec2::new(20.0, 18.0), Vec2::new(174.0 * 16.0 / 9.0, 174.0));
     let p = ui.painter();
-    p.rect(screen, cr(10.0), Color32::from_rgb(14, 14, 24), Stroke::new(1.0, line2()), StrokeKind::Inside);
+    p.rect(screen, cr(10.0), Color32::from_rgb(14, 14, 24), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
     glow(&p.with_clip_rect(screen), Rect::from_center_size(screen.center(), screen.size() * 0.8), 60.0, alpha(ACCENT, 0.12), 60.0);
     p.text(screen.center(), Align2::CENTER_CENTER, "Dein Spiel", font(12.0, W::Semi), TEXT3);
     let sh = screen.height();
@@ -1858,14 +1858,14 @@ fn tab_clip(app: &mut App, ui: &mut Ui) {
         let cw = if s.cam_shape == "circle" { ch } else { ch * 16.0 / 9.0 };
         let r = preview_place(screen, &s.cam_pos, cw, ch);
         let rad = if s.cam_shape == "circle" { ch / 2.0 } else { ch * 0.12 };
-        p.rect(r, cr(rad), alpha(ACCENT, 0.35), Stroke::new(1.0, white(0.4)), StrokeKind::Inside);
+        p.rect(r, cr(rad), alpha(ACCENT, 0.35), Stroke::new(1.0_f32, white(0.4)), StrokeKind::Inside);
         icon_at(ui, "rec", r.center(), (ch * 0.4).min(18.0), Color32::WHITE);
     }
     if s.input_overlay {
         let u = sh * 0.034;
         let (pw, ph) = (u * 0.84 + 5.5 * u + u * 0.56 + u * 0.7 + 2.4 * u, u * 0.84 + 4.0 * u + u * 0.42);
         let r = preview_place(screen, &s.input_pos, pw, ph);
-        p.rect(r, cr(u * 0.45), Color32::from_rgba_unmultiplied(8, 8, 14, 90), Stroke::new(1.0, alpha(ACCENT, 0.35)), StrokeKind::Inside);
+        p.rect(r, cr(u * 0.45), Color32::from_rgba_unmultiplied(8, 8, 14, 90), Stroke::new(1.0_f32, alpha(ACCENT, 0.35)), StrokeKind::Inside);
         for row_i in 0..4 {
             for k in 0..5 {
                 if row_i == 3 && k > 1 {
@@ -1883,9 +1883,9 @@ fn tab_clip(app: &mut App, ui: &mut Ui) {
             }
         }
         let mr = Rect::from_min_size(Pos2::new(r.right() - u * 0.42 - 2.4 * u, r.top() + u * 0.42), Vec2::new(2.4 * u, 4.0 * u + u * 0.42));
-        p.rect(mr, cr(1.2 * u), white(0.08), Stroke::new(1.0, white(0.16)), StrokeKind::Inside);
+        p.rect(mr, cr(1.2 * u), white(0.08), Stroke::new(1.0_f32, white(0.16)), StrokeKind::Inside);
         let rc = Pos2::new(mr.center().x, mr.top() + mr.height() * 0.69);
-        p.circle_stroke(rc, mr.width() * 0.3, Stroke::new(1.0, white(0.25)));
+        p.circle_stroke(rc, mr.width() * 0.3, Stroke::new(1.0_f32, white(0.25)));
         p.circle_filled(rc + Vec2::new(mr.width() * 0.15, -mr.width() * 0.08), u * 0.18, ACCENT_HI);
     }
     let tx = screen.right() + 22.0;
@@ -1988,7 +1988,7 @@ fn modal_window(ctx: &egui::Context, id: &str, size: Vec2, body: impl FnOnce(&mu
         let p = ui.painter();
         p.rect_filled(screen, 0.0, Color32::from_rgba_unmultiplied(4, 4, 8, 190));
         glow(p, r.translate(Vec2::new(0.0, 20.0)), 22.0, Color32::from_black_alpha(160), 40.0);
-        p.rect(r, cr(22.0), Color32::from_rgb(18, 18, 30), Stroke::new(1.0, line2()), StrokeKind::Inside);
+        p.rect(r, cr(22.0), Color32::from_rgb(18, 18, 30), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
         ui.interact(r, egui::Id::new((id, "win")), Sense::click());
         body(ui, r);
         bd.clicked() && !bd.interact_pointer_pos().map(|p| r.contains(p)).unwrap_or(false)
@@ -2113,7 +2113,7 @@ fn share_modal(app: &mut App, ctx: &egui::Context) {
             }
             ShareStep::Done => {
                 let lr = Rect::from_min_size(Pos2::new(x, y), Vec2::new(bw, 42.0));
-                ui.painter().rect(lr, cr(10.0), white(0.04), Stroke::new(1.0, alpha(ACCENT, 0.4)), StrokeKind::Inside);
+                ui.painter().rect(lr, cr(10.0), white(0.04), Stroke::new(1.0_f32, alpha(ACCENT, 0.4)), StrokeKind::Inside);
                 let lf = font(12.5, W::Semi);
                 let t = ellipsize(ui, &s.link, &lf, bw - 130.0);
                 ui.painter().text(Pos2::new(lr.left() + 12.0, lr.center().y), Align2::LEFT_CENTER, t, lf, Color32::from_rgb(200, 170, 255));
@@ -2208,7 +2208,7 @@ fn update_modal(app: &mut App, ctx: &egui::Context) {
         y += 18.0;
         if notes_h > 0.0 {
             let nr = Rect::from_min_size(Pos2::new(r.center().x - 200.0, y), Vec2::new(400.0, notes_h + 20.0));
-            ui.painter().rect(nr, cr(12.0), white(0.03), Stroke::new(1.0, line()), StrokeKind::Inside);
+            ui.painter().rect(nr, cr(12.0), white(0.03), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
             ui.painter().with_clip_rect(nr.shrink(4.0)).galley(nr.min + Vec2::new(10.0, 10.0), notes_g.clone(), TEXT2);
             y += notes_h + 32.0;
         }
@@ -2283,15 +2283,15 @@ fn profile_item(ui: &mut Ui, id: &str, game: Option<Game>, title: &str, sub: &st
     let p = ui.painter();
     let _ = id;
     if active {
-        p.rect(r, cr(14.0), Color32::from_rgb(38, 24, 62), Stroke::new(1.0, alpha(ACCENT, 0.7)), StrokeKind::Inside);
+        p.rect(r, cr(14.0), Color32::from_rgb(38, 24, 62), Stroke::new(1.0_f32, alpha(ACCENT, 0.7)), StrokeKind::Inside);
     } else {
-        p.rect(r, cr(14.0), white(if resp.hovered() { 0.06 } else { 0.03 }), Stroke::new(1.0, if resp.hovered() { line2() } else { line() }), StrokeKind::Inside);
+        p.rect(r, cr(14.0), white(if resp.hovered() { 0.06 } else { 0.03 }), Stroke::new(1.0_f32, if resp.hovered() { line2() } else { line() }), StrokeKind::Inside);
     }
     let ic = Rect::from_center_size(Pos2::new(r.left() + 30.0, r.center().y), Vec2::splat(32.0));
     match game {
         Some(g) => game_badge(ui, ic, &g, 11.0),
         None => {
-            p.rect(ic, cr(10.0), white(0.06), Stroke::new(1.0, line2()), StrokeKind::Inside);
+            p.rect(ic, cr(10.0), white(0.06), Stroke::new(1.0_f32, line2()), StrokeKind::Inside);
             icon_at(ui, "sliders", ic.center(), 17.0, TEXT);
         }
     }
@@ -2316,9 +2316,9 @@ fn pick_row(ui: &mut Ui, g: &Game, tag: &str) -> bool {
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     if resp.hovered() {
-        p.rect(r, cr(10.0), white(0.06), Stroke::new(1.0, alpha(ACCENT, 0.45)), StrokeKind::Inside);
+        p.rect(r, cr(10.0), white(0.06), Stroke::new(1.0_f32, alpha(ACCENT, 0.45)), StrokeKind::Inside);
     }
-    game_badge(ui, Rect::from_center_size(Pos2::new(r.left() + 22.0, r.center().y), Vec2::splat(26.0)), &g, 9.5);
+    game_badge(ui, Rect::from_center_size(Pos2::new(r.left() + 22.0, r.center().y), Vec2::splat(26.0)), g, 9.5);
     let f = font(13.0, W::Semi);
     p.text(Pos2::new(r.left() + 44.0, r.center().y - 7.0), Align2::LEFT_CENTER, ellipsize(ui, g.name, &f, w - 80.0), f, TEXT);
     p.text(Pos2::new(r.left() + 44.0, r.center().y + 9.0), Align2::LEFT_CENTER, tag, font(11.0, W::Regular), TEXT3);

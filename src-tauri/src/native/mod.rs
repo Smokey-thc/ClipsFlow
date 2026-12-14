@@ -259,11 +259,11 @@ impl NativeRecorder {
     pub fn save(&self, secs: u32, until: Option<SystemTime>, out: &Path) -> Result<f64, String> {
         let t = Instant::now();
         thread::sleep(Duration::from_millis(150));
-        let (video, audio, sps, pps, mut reader) = {
+        let (video, audio, sps, pps, mut reader, limited) = {
             let mut r = self.ring.lock().unwrap();
             let end = until.and_then(|u| self.first_frame.get().and_then(|f| u.duration_since(*f).ok())).map(|d| d.as_nanos() as i64 / 100);
             let (v, a) = r.snapshot(secs, end).map_err(|e| format!("Puffer lesen: {e}"))?;
-            (v, a, r.sps.clone(), r.pps.clone(), r.reader())
+            (v, a, r.sps.clone(), r.pps.clone(), r.reader(), r.cut_by_limit())
         };
         if video.is_empty() {
             return Err("Puffer ist noch leer".into());
@@ -287,6 +287,9 @@ impl NativeRecorder {
             format!("MP4 schreiben: {e}")
         })?;
         std::fs::rename(&part, out).map_err(|e| format!("Umbenennen: {e}"))?;
+        if limited && info.duration + 2.0 < secs as f64 {
+            self.log.line(&format!("Clip kürzer als eingestellt ({:.0} von {secs} s): RAM-Grenze von {} MB erreicht", info.duration, crate::recorder::RAM_BUDGET_MB));
+        }
         self.log.line(&format!(
             "Clip gespeichert: {:.1} s, {} Bilder, {} Ton-Pakete in {} Spur(en), {:.1} MB in {} ms",
             info.duration,
@@ -431,6 +434,12 @@ impl Enc {
         match self {
             Enc::Mf(e) => e.qp,
             Enc::Amf(e) => e.qp,
+        }
+    }
+    fn force_key(&self) -> bool {
+        match self {
+            Enc::Mf(e) => e.force_key(),
+            Enc::Amf(_) => false,
         }
     }
     fn is_amf(&self) -> bool {
@@ -584,6 +593,7 @@ fn session(
     });
     let mut out = Vec::new();
     let (mut encoded, mut dropped, mut bytes) = (0u64, 0u64, 0u64);
+    let (mut late, mut no_credit, mut no_slot) = (0u64, 0u64, 0u64);
     let mut window: std::collections::VecDeque<(Instant, u64)> = std::collections::VecDeque::new();
     let mut reg_at = Instant::now();
     let mut stats_at = Instant::now();
@@ -592,6 +602,13 @@ fn session(
     let mut arrived_last = cap_.arrived.load(Ordering::Relaxed);
     let mut last_output = Instant::now();
     let mut pending_since_output = 0u32;
+    // encode only frames that changed; force a keyframe every 4 s since the GOP counts frames
+    let mut vfr = std::env::var("LC_CFR").is_err() && enc.force_key();
+    let (mut used_arrived, mut last_push, mut last_key, mut last_key_pkt) = (u64::MAX, Instant::now(), Instant::now(), Instant::now());
+    let (mut same, mut keys) = (0u64, 0u64);
+    if !vfr {
+        log.line("Feste Bildrate: jedes Bild wird kodiert");
+    }
     let sim_noout = std::env::var("LC_TEST_NOOUT").ok().and_then(|v| v.parse::<usize>().ok()).is_some_and(|n| prof_idx.is_some_and(|p| p < n));
 
     while !stop.load(Ordering::SeqCst) {
@@ -624,6 +641,10 @@ fn session(
                     }
                 }
                 bytes += p.data.len() as u64;
+                keys += p.key as u64;
+                if p.key {
+                    last_key_pkt = Instant::now();
+                }
                 TOTALS.bytes.fetch_add(p.data.len() as u64, Ordering::Relaxed);
                 window.push_back((Instant::now(), p.data.len() as u64));
                 r.push(ring::VIDEO, &p).map_err(|e| format!("Puffer schreiben: {e}"))?;
@@ -634,24 +655,39 @@ fn session(
         if n > clock.last_n {
             if n > clock.last_n + 1 && clock.last_n >= 0 {
                 dropped += (n - clock.last_n - 1) as u64;
+                late += (n - clock.last_n - 1) as u64;
                 TOTALS.dropped.fetch_add((n - clock.last_n - 1) as u64, Ordering::Relaxed);
             }
             clock.last_n = n;
+            let arrived_now = cap_.arrived.load(Ordering::Relaxed);
             if let Some(f) = cap_.latest(log) {
                 let conv_r = {
                     let _gpu_lock = if ov.is_some() { gpu.lock() } else { None };
+                    let mut ov_changed = false;
                     if let Some(o) = ov.as_mut() {
-                        if let Err(e) = o.update() {
-                            log.line(&format!("Einblendung: {} – abgeschaltet", hr(&e)));
-                            ov = None;
+                        match o.update() {
+                            Ok(c) => ov_changed = c,
+                            Err(e) => {
+                                log.line(&format!("Einblendung: {} – abgeschaltet", hr(&e)));
+                                ov = None;
+                            }
                         }
                     }
-                    conv.convert(&f.tex, f.w, f.h, ov.as_ref().map(|o| (&o.srv, o.params())), log).map_err(|e| format!("Umrechnung: {}", hr(&e)))?
+                    let due = !vfr || arrived_now != used_arrived || ov_changed || last_push.elapsed() >= Duration::from_millis(100);
+                    if due {
+                        Some(conv.convert(&f.tex, f.w, f.h, ov.as_ref().map(|o| (&o.srv, o.params())), log).map_err(|e| format!("Umrechnung: {}", hr(&e)))?)
+                    } else {
+                        None
+                    }
                 };
                 drop(f);
                 let pts = (n as f64 * period) as i64;
                 match conv_r {
-                    Some((tex, busy)) => {
+                    None => same += 1,
+                    Some(Some((tex, busy))) => {
+                        if vfr && last_key.elapsed() >= Duration::from_secs(4) && enc.force_key() {
+                            last_key = Instant::now();
+                        }
                         let pushed = match enc.push(&tex, busy, pts) {
                             Ok(b) => b,
                             Err(e) => {
@@ -665,13 +701,20 @@ fn session(
                             encoded += 1;
                             TOTALS.encoded.fetch_add(1, Ordering::Relaxed);
                             pending_since_output += 1;
+                            used_arrived = arrived_now;
+                            last_push = Instant::now();
                         } else {
-                            dropped += 1;
-                            TOTALS.dropped.fetch_add(1, Ordering::Relaxed);
+                            no_credit += 1;
+                            // with vfr the same new frame is tried again next tick
+                            if !vfr {
+                                dropped += 1;
+                                TOTALS.dropped.fetch_add(1, Ordering::Relaxed);
+                            }
                         }
                     }
-                    None => {
+                    Some(None) => {
                         dropped += 1;
+                        no_slot += 1;
                         TOTALS.dropped.fetch_add(1, Ordering::Relaxed);
                     }
                 }
@@ -697,6 +740,10 @@ fn session(
                     return Err("Testfehler (absichtlich)".into());
                 }
             }
+            if vfr && last_key_pkt.elapsed() > Duration::from_secs(9) {
+                vfr = false;
+                log.line("Encoder setzt keine Keyframes auf Zuruf – zurück zu fester Bildrate");
+            }
             if cap_.closed() {
                 return Err("Bildschirmquelle wurde geschlossen".into());
             }
@@ -721,7 +768,7 @@ fn session(
             let secs = stats_at.elapsed().as_secs_f64();
             let arrived = cap_.arrived.load(Ordering::Relaxed);
             log.line(&format!(
-                "Status: {:.0} Bilder/s vom Bildschirm, {:.0} kodiert/s, {} ausgelassen, {:.1} Mbit/s (QP {}), Puffer {} s, RAM LightClips {} MB",
+                "Status: {:.0} Bilder/s vom Bildschirm, {:.0} kodiert/s, {} ausgelassen (zu spät {late}, Encoder voll {no_credit}, kein Platz {no_slot}), {same} unverändert, {keys} Keyframes, {:.1} Mbit/s (QP {}), Puffer {} s, RAM LightClips {} MB",
                 (arrived - arrived_last) as f64 / secs,
                 encoded as f64 / secs,
                 dropped,
@@ -737,6 +784,7 @@ fn session(
             arrived_last = arrived;
             encoded = 0;
             dropped = 0;
+            (late, no_credit, no_slot, same, keys) = (0, 0, 0, 0, 0);
             bytes = 0;
             stats_at = Instant::now();
         }

@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -67,7 +67,6 @@ pub fn list() -> Vec<String> {
 pub struct Camera {
     stop: Arc<AtomicBool>,
     latest: Arc<Mutex<Option<Frame>>>,
-    pub seq: Arc<AtomicU64>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -75,17 +74,16 @@ impl Camera {
     pub fn start(name: &str, log: &Log) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let latest = Arc::new(Mutex::new(None));
-        let seq = Arc::new(AtomicU64::new(0));
-        let (s2, l2, q2, log2, name) = (stop.clone(), latest.clone(), seq.clone(), log.clone(), name.to_string());
+        let (s2, l2, log2, name) = (stop.clone(), latest.clone(), log.clone(), name.to_string());
         let thread = std::thread::Builder::new()
             .name("lc-kamera".into())
             .spawn(move || {
-                if let Err(e) = run(&name, &s2, &l2, &q2, &log2) {
+                if let Err(e) = run(&name, &s2, &l2, &log2) {
                     log2.line(&format!("Facecam: {e}"));
                 }
             })
             .ok();
-        Self { stop, latest, seq, thread }
+        Self { stop, latest, thread }
     }
 
     pub fn take(&self) -> Option<Frame> {
@@ -104,7 +102,7 @@ impl Drop for Camera {
     }
 }
 
-fn run(name: &str, stop: &AtomicBool, latest: &Mutex<Option<Frame>>, seq: &AtomicU64, log: &Log) -> Result<(), String> {
+fn run(name: &str, stop: &AtomicBool, latest: &Mutex<Option<Frame>>, log: &Log) -> Result<(), String> {
     let list = devices();
     if list.is_empty() {
         return Err("keine Kamera gefunden".into());
@@ -183,11 +181,10 @@ fn run(name: &str, stop: &AtomicBool, latest: &Mutex<Option<Frame>>, seq: &Atomi
                 }
             }
             let _ = b.Unlock();
-            for px in data.chunks_exact_mut(4) {
+            for px in data.as_chunks_mut::<4>().0 {
                 px[3] = 255;
             }
             *latest.lock().unwrap() = Some(Frame { w, h, data });
-            seq.fetch_add(1, Ordering::Relaxed);
         }
         let _ = source.Shutdown();
     }

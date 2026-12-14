@@ -207,7 +207,7 @@ pub fn grad_rect(p: &Painter, rect: Rect, radius: f32, tex: &TextureHandle, tint
 }
 
 pub fn card(p: &Painter, rect: Rect, radius: f32) {
-    p.rect(rect, cr(radius), glass(), Stroke::new(1.0, line()), StrokeKind::Inside);
+    p.rect(rect, cr(radius), glass(), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
 }
 
 pub fn heading(ui: &Ui, pos: Pos2, text: &str, size: f32) -> Rect {
@@ -340,7 +340,7 @@ pub fn paint_button(ui: &Ui, rect: Rect, resp: &Response, b: &ButtonSpec, grad: 
             fg = Color32::WHITE;
         }
         Btn::Normal => {
-            p.rect(rect, cr(r), white(if hover { 0.1 } else { 0.06 }), Stroke::new(1.0, if hover { white(0.18) } else { line2() }), StrokeKind::Inside);
+            p.rect(rect, cr(r), white(if hover { 0.1 } else { 0.06 }), Stroke::new(1.0_f32, if hover { white(0.18) } else { line2() }), StrokeKind::Inside);
         }
     }
     let fg = if b.enabled { fg } else { alpha(fg, 0.5) };
@@ -408,8 +408,8 @@ pub fn keycaps(ui: &Ui, pos: Pos2, combo: &str, large: bool, on_primary: bool) -
         } else {
             (Color32::from_rgb(46, 46, 52), Color32::from_rgb(78, 78, 88), TEXT)
         };
-        p.rect(r, cr(6.0), bg, Stroke::new(1.0, border), StrokeKind::Inside);
-        p.line_segment([r.left_bottom() + Vec2::new(4.0, -0.5), r.right_bottom() + Vec2::new(-4.0, -0.5)], Stroke::new(1.5, border));
+        p.rect(r, cr(6.0), bg, Stroke::new(1.0_f32, border), StrokeKind::Inside);
+        p.line_segment([r.left_bottom() + Vec2::new(4.0, -0.5), r.right_bottom() + Vec2::new(-4.0, -0.5)], Stroke::new(1.5_f32, border));
         p.text(r.center() - Vec2::new(0.0, 0.5), Align2::CENTER_CENTER, label, f.clone(), fg);
         x += w + 4.0;
     }
@@ -424,7 +424,7 @@ pub fn toggle(ui: &mut Ui, on: bool, grad: &TextureHandle) -> Response {
         grad_rect(p, rect, 12.0, grad, Color32::from_white_alpha((t * 255.0) as u8));
     }
     if t < 1.0 {
-        p.rect(rect, cr(12.0), white(0.1 * (1.0 - t)), Stroke::new(1.0, line2().gamma_multiply(1.0 - t)), StrokeKind::Inside);
+        p.rect(rect, cr(12.0), white(0.1 * (1.0 - t)), Stroke::new(1.0_f32, line2().gamma_multiply(1.0 - t)), StrokeKind::Inside);
     }
     let x = rect.left() + 12.0 + t * 20.0;
     p.circle_filled(Pos2::new(x, rect.center().y), 9.0, mix(Color32::from_gray(200), Color32::WHITE, t));
@@ -437,7 +437,7 @@ pub fn segmented(ui: &mut Ui, labels: &[String], active: Option<usize>) -> Optio
     let total = widths.iter().sum::<f32>() + 8.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(total, 36.0), Sense::hover());
     let p = ui.painter();
-    p.rect(rect, cr(10.0), white(0.04), Stroke::new(1.0, line()), StrokeKind::Inside);
+    p.rect(rect, cr(10.0), white(0.04), Stroke::new(1.0_f32, line()), StrokeKind::Inside);
     let mut x = rect.left() + 4.0;
     let mut clicked = None;
     for (i, l) in labels.iter().enumerate() {
@@ -445,7 +445,7 @@ pub fn segmented(ui: &mut Ui, labels: &[String], active: Option<usize>) -> Optio
         let resp = ui.interact(r, ui.id().with(("seg", l, i)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
         let on = active == Some(i);
         if on {
-            p.rect(r, cr(7.0), alpha(ACCENT, 0.22), Stroke::new(1.0, alpha(ACCENT, 0.45)), StrokeKind::Inside);
+            p.rect(r, cr(7.0), alpha(ACCENT, 0.22), Stroke::new(1.0_f32, alpha(ACCENT, 0.45)), StrokeKind::Inside);
         } else if resp.hovered() {
             p.rect_filled(r, cr(7.0), white(0.05));
         }
@@ -548,7 +548,7 @@ pub fn setting_row(ui: &mut Ui, title: &str, desc: &str, sub: bool, enabled: boo
     let bottom = ui.cursor().top();
     if sub {
         let x = ui.min_rect().left() + 6.0;
-        ui.painter().line_segment([Pos2::new(x, top + 6.0), Pos2::new(x, bottom - 6.0)], Stroke::new(2.0, alpha(ACCENT, 0.3)));
+        ui.painter().line_segment([Pos2::new(x, top + 6.0), Pos2::new(x, bottom - 6.0)], Stroke::new(2.0_f32, alpha(ACCENT, 0.3)));
     }
 }
 

@@ -207,7 +207,7 @@ fn encode_test(
         let mut submitted = 0u32;
         let t0 = Instant::now();
         let mut pending: Vec<*mut std::ffi::c_void> = Vec::new();
-        let mut drain_out = |enc: *mut std::ffi::c_void, submitted: u32, out_n: &mut u32, out_bytes: &mut usize, keys: &mut u32, first_out: &mut Option<(u32, Vec<u8>)>, errs: &mut Vec<String>| {
+        let drain_out = |enc: *mut std::ffi::c_void, submitted: u32, out_n: &mut u32, out_bytes: &mut usize, keys: &mut u32, first_out: &mut Option<(u32, Vec<u8>)>, errs: &mut Vec<String>| {
             loop {
                 let (r, d) = amf::comp_query(enc);
                 if r == AMF_OK && !d.is_null() {

@@ -149,7 +149,7 @@ pub fn list(clip_dir: &Path) -> Vec<LocalClip> {
         .filter_map(|p| load(&p))
         .filter(|c| c.expires == 0 || c.fav || now() < c.expires)
         .collect();
-    v.sort_by(|a, b| b.created.cmp(&a.created));
+    v.sort_by_key(|c| std::cmp::Reverse(c.created));
     v
 }
 
