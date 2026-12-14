@@ -1,6 +1,6 @@
 [package]
 name = "lightclips"
-version = "0.6.9"
+version = "0.6.10"
 description = "Clips Flow – leichter Game-Clip-Recorder"
 edition = "2021"
 

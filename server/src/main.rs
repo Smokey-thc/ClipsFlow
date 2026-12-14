@@ -555,8 +555,11 @@ async fn index(State(s): State<S>) -> Html<String> {
     let d = get("pub_date");
     let date = if d.len() >= 10 { format!("{}.{}.{}", &d[8..10], &d[5..7], &d[0..4]) } else { "–".into() };
     let mb = if size > 0 { format!("{:.1}", size as f64 / 1_048_576.0).replace('.', ",") } else { "–".into() };
+    let versioned = format!("ClipsFlow_{version}_x64-setup.exe");
+    let dl = if !version.is_empty() && s.dir.join("download").join(&versioned).is_file() { versioned } else { "ClipsFlow-Setup.exe".into() };
     Html(
         LANDING
+            .replace("/download/ClipsFlow-Setup.exe", &format!("/download/{dl}"))
             .replace("{{VERSION}}", &esc(if version.is_empty() { "–" } else { &version }))
             .replace("{{SIZE_MB}}", &mb)
             .replace("{{DATE}}", &date)
@@ -584,6 +587,9 @@ async fn download(State(s): State<S>, Path(name): Path<String>, req: Request) ->
         return (StatusCode::NOT_FOUND, "Datei nicht gefunden").into_response();
     };
     let mut res = ServeFile::new(p).oneshot(req).await.into_response();
+    if !name.contains('_') {
+        res.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+    }
     if name.ends_with(".exe") {
         if let Ok(v) = format!("attachment; filename=\"{name}\"").parse() {
             res.headers_mut().insert(header::CONTENT_DISPOSITION, v);

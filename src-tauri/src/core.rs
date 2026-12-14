@@ -267,6 +267,7 @@ impl Core {
                 let mut sys = sysinfo::System::new();
                 let mut last: Option<games::Game> = None;
                 let mut ticks = 0u64;
+                let mut watch = Watch::default();
                 loop {
                     let found = games::detect_pid(&mut sys);
                     let now = found.map(|(g, _)| g);
@@ -291,6 +292,9 @@ impl Core {
                     }
                     self.rec_tick();
                     ticks += 1;
+                    if ticks % 10 == 0 {
+                        self.watch_drops(&mut watch);
+                    }
                     if ticks % 20 == 0 && now.is_none() && !self.benching.load(Ordering::SeqCst) && !self.updating.load(Ordering::SeqCst) && !std::env::args().any(|a| a == "--ui-shot") {
                         let s = self.settings();
                         if s.auto_quality && s.buffer_on && s.auto_key != native::bench::hw_key(&s) {
@@ -589,6 +593,89 @@ impl Core {
         })?;
         crate::tray::remove();
         std::process::exit(0);
+    }
+}
+
+fn drops_too_high(encoded: u64, dropped: u64, arrived: u64) -> bool {
+    arrived >= 400 && encoded + dropped > 0 && dropped * 100 > (encoded + dropped) * 8
+}
+
+fn step_down(fps: u32, max_height: u32, base: display::Res) -> Option<(u32, u32, String)> {
+    let h = native::bench::scaled(base, max_height).unwrap_or(base).h;
+    if fps > 120 {
+        Some((120, max_height, "120 FPS".into()))
+    } else if fps > 60 {
+        Some((60, max_height, "60 FPS".into()))
+    } else if h > 720 {
+        let mh = if h > 1080 { 1080 } else { 720 };
+        Some((fps, mh, format!("{mh}p")))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod watch_tests {
+    use super::*;
+    const FHD: display::Res = display::Res { w: 1920, h: 1080 };
+    const QHD: display::Res = display::Res { w: 2560, h: 1440 };
+
+    #[test]
+    fn drops() {
+        assert!(drops_too_high(3300, 1000, 1600));
+        assert!(!drops_too_high(4300, 20, 1600));
+        assert!(!drops_too_high(2400, 1900, 30));
+        assert!(!drops_too_high(0, 0, 1600));
+    }
+
+    #[test]
+    fn ladder() {
+        assert_eq!(step_down(144, 0, FHD).map(|x| (x.0, x.1)), Some((120, 0)));
+        assert_eq!(step_down(120, 0, FHD).map(|x| (x.0, x.1)), Some((60, 0)));
+        assert_eq!(step_down(60, 0, FHD).map(|x| (x.0, x.1)), Some((60, 720)));
+        assert_eq!(step_down(60, 720, FHD), None);
+        assert_eq!(step_down(60, 0, QHD).map(|x| (x.0, x.1)), Some((60, 1080)));
+        assert_eq!(step_down(60, 1080, QHD).map(|x| (x.0, x.1)), Some((60, 720)));
+    }
+}
+
+#[derive(Default)]
+struct Watch {
+    base: Option<(u64, u64, u64, u32)>,
+    strikes: u32,
+}
+
+impl Core {
+    fn watch_drops(&'static self, w: &mut Watch) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let t = &native::TOTALS;
+        let now = (t.encoded.load(Relaxed), t.dropped.load(Relaxed), t.arrived.load(Relaxed));
+        let all = self.settings();
+        let game = *self.game.lock().unwrap();
+        let rec_fps = self.recorder.lock().unwrap().as_ref().map(|r| r.cfg.fps);
+        let own = game.as_ref().is_some_and(|g| all.profiles.contains_key(g.id));
+        let base = w.base.replace((now.0, now.1, now.2, rec_fps.unwrap_or(0)));
+        let Some((e0, d0, a0, f0)) = base else { return };
+        if !all.auto_quality || own || self.benching.load(Ordering::SeqCst) || rec_fps != Some(all.fps) || f0 != all.fps {
+            w.strikes = 0;
+            return;
+        }
+        let (de, dd, da) = (now.0 - e0, now.1 - d0, now.2 - a0);
+        let bad = drops_too_high(de, dd, da);
+        w.strikes = if bad { w.strikes + 1 } else { 0 };
+        if w.strikes < 2 {
+            return;
+        }
+        w.strikes = 0;
+        let mut n = all.clone();
+        let Some((fps, mh, what)) = step_down(n.fps, n.max_height, native::bench::base_res(&all)) else { return };
+        (n.fps, n.max_height) = (fps, mh);
+        rlog(&format!("Automatische Qualität: {:.0} % Bilder ausgelassen – senke auf {what}", dd as f64 * 100.0 / (de + dd) as f64));
+        if self.save_settings(n).is_ok() {
+            w.base = None;
+            self.emit(Event::SettingsChanged);
+            self.emit(Event::Toast { title: format!("Aufnahme angepasst: {what}"), sub: "Damit deine Clips flüssig bleiben".into(), err: false });
+        }
     }
 }
 

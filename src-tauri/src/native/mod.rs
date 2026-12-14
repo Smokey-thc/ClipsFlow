@@ -20,9 +20,10 @@ pub struct Totals {
     pub encoded: std::sync::atomic::AtomicU64,
     pub dropped: std::sync::atomic::AtomicU64,
     pub bytes: std::sync::atomic::AtomicU64,
+    pub arrived: std::sync::atomic::AtomicU64,
 }
 
-pub static TOTALS: Totals = Totals { encoded: std::sync::atomic::AtomicU64::new(0), dropped: std::sync::atomic::AtomicU64::new(0), bytes: std::sync::atomic::AtomicU64::new(0) };
+pub static TOTALS: Totals = Totals { encoded: std::sync::atomic::AtomicU64::new(0), dropped: std::sync::atomic::AtomicU64::new(0), bytes: std::sync::atomic::AtomicU64::new(0), arrived: std::sync::atomic::AtomicU64::new(0) };
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -727,6 +728,7 @@ fn session(
             if let Some(o) = ov.as_mut() {
                 log.line(&o.take_stat(secs));
             }
+            TOTALS.arrived.fetch_add(arrived.saturating_sub(arrived_last), Ordering::Relaxed);
             arrived_last = arrived;
             encoded = 0;
             dropped = 0;

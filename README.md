@@ -8,10 +8,130 @@ A lightweight game clip recorder for Windows, written in Rust. It keeps a replay
 
 Every frame stays on the GPU from capture to encoder: Windows Graphics Capture → D3D11 shader → hardware H.264 encoder → ring buffer on the SSD. Saving a clip just writes the already-encoded packets into an MP4, so a clip is ready in under a second and the game never stutters. The whole app is a single ~6 MB `.exe`.
 
+<p align="center"><a href="#how-it-works--in-plain-words">How it works</a> · <a href="#features">Features</a> · <a href="#install">Install</a> · <a href="#build">Build</a> · <a href="#architecture">Architecture</a></p>
+
+<p align="center"><img src="docs/app-recording.png" width="820" alt="Clips Flow – recording view"></p>
+
+## How it works – in plain words
+
+**Think of a dashcam for your games.** A dashcam films all the time, but only keeps the last few minutes. When something happens, you press a button and exactly that moment is saved. Clips Flow does the same with your screen.
+
+You don't need to set anything up: install it, start a game, press **F8** after a great moment. That's it.
+
+### 1. What happens from start to clip
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant Game
+    participant CF as Clips Flow
+    participant GPU as Graphics card
+    participant SSD
+
+    You->>CF: Start your PC (Clips Flow starts in the tray)
+    CF->>CF: Short performance test, only once
+    You->>Game: Start a game
+    CF->>Game: Notices the game within ~3 seconds
+    loop the whole time you play
+        Game->>GPU: Picture of the game
+        GPU->>GPU: Turns it into video (dedicated video chip)
+        GPU->>SSD: Keeps the last 5 minutes, overwrites older parts
+    end
+    You->>CF: Press F8 after a great moment
+    CF->>SSD: Takes the last 30 s (or what you chose)
+    SSD-->>CF: Video is already finished, only needs packing
+    CF-->>You: Sound + small pop-up "Clip saved" (under 1 second)
+    You->>Game: Close the game
+    CF->>CF: Stops recording, 0 % load
+```
+
+### 2. The way of one single picture
+
+Your game shows up to 144 pictures (frames) per second. Each one takes this path – and never touches the CPU, which is why your game doesn't lag:
+
+```mermaid
+flowchart LR
+    A["🎮 Game on your screen"] --> B["📸 Windows takes a copy<br/>(Windows Graphics Capture)"]
+    B --> C["🎨 Color conversion<br/>+ keyboard / webcam overlay<br/>(small GPU program)"]
+    C --> D["🎞️ Video chip on the graphics card<br/>packs it into H.264 video"]
+    D --> E["💾 Replay buffer on the SSD<br/>always the last 5 minutes"]
+    E -->|"you press F8"| F["📁 MP4 file in your clip folder"]
+
+    style A fill:#2b1f4a,stroke:#a855f7,color:#fff
+    style D fill:#2b1f4a,stroke:#a855f7,color:#fff
+    style F fill:#14321f,stroke:#3ddc97,color:#fff
+```
+
+The sound goes the same way on the CPU side: game audio and (optionally) your microphone are recorded, cleaned up by a noise filter and stored next to the video.
+
+### 3. The replay buffer – why it needs almost no RAM
+
+Other recorders keep the last minutes in your RAM – for 5 minutes in 1080p that's around **2 GB**. Clips Flow writes them to your SSD in small pieces and simply overwrites the oldest one, like a ring:
+
+```mermaid
+flowchart LR
+    P1["piece 1<br/>(oldest)"] --> P2["piece 2"] --> P3["piece 3"] --> P4["..."] --> P5["newest piece"]
+    P5 -.->|"buffer full: the oldest piece is overwritten"| P1
+```
+
+That's why Clips Flow uses about **25 MB of RAM** in the background (the value the Task Manager shows).
+
+### 4. Best quality automatically
+
+Most people don't know which settings their PC can handle. Clips Flow finds out by itself:
+
+```mermaid
+flowchart TD
+    S["First start, no game running"] --> T["20-second test with the real recording:<br/>Performance · Balanced · Quality"]
+    T --> M["Measure: frame rate held? CPU? GPU load for the game?"]
+    M --> Q{"Quality tier smooth<br/>and under 5 % load?"}
+    Q -->|yes| HQ["✅ Quality<br/>full resolution, up to 144 FPS, lossless"]
+    Q -->|no| B{"Balanced OK?"}
+    B -->|yes| MQ["✅ Balanced<br/>full resolution, 60 FPS"]
+    B -->|no| LQ["✅ Performance<br/>720p / 1080p, 60 FPS"]
+    HQ & MQ & LQ --> G["You play"]
+    G --> W{"Frames dropping<br/>for over a minute?"}
+    W -->|yes| D["Step down by itself<br/>144 → 120 → 60 FPS → lower resolution"]
+    W -->|no| G
+    D --> G
+```
+
+- The test runs **once**, and again only if you change your graphics card or monitor – never while you play.
+- The "watchdog" during play only reads counters the recorder keeps anyway, so it costs nothing.
+- Change a setting yourself and the automatic mode switches off – your choice wins.
+
+<p align="center"><img src="docs/app-auto-quality.png" width="820" alt="Automatic quality and performance test in the settings"></p>
+
+### 5. Sharing a clip with friends (optional)
+
+```mermaid
+flowchart LR
+    C["📁 Your clip"] -->|"right-click → Create link"| U["⬆️ Upload to your own server"]
+    U --> S["🖥️ Server keeps the original<br/>and makes a light web version"]
+    S --> L["🔗 Link copied"]
+    L --> D["💬 Paste in Discord / WhatsApp"]
+    D --> P["▶️ Friends watch it in the browser,<br/>smooth even on slow internet"]
+```
+
+The server is your own small machine – no company in between, no ads.
+
+### 6. Who does the work?
+
+| Part of the PC | What it does | Load (measured, RTX 2060, 1080p, 144 FPS) |
+|---|---|---|
+| **Video chip** (part of the graphics card) | Packs the frames into video | ~30 % – this is the "GPU" value in Task Manager, it does **not** take FPS from your game |
+| **Graphics card** (the part your game uses) | Color conversion and overlays | ~0 % |
+| **CPU** | Sound, saving files, the app itself | ~1.5 % (60 FPS: 0.5 %) |
+| **RAM** | | ~25 MB in the background |
+| **SSD** | Replay buffer | the last few minutes, overwritten all the time |
+| **App window closed** | Nothing is drawn, the app sleeps | 0 % CPU |
+
+
 ## Features
 
 ### Recording
-- **Best quality automatically** — on first start (and whenever the graphics card or monitor changes) Clips Flow runs a short test with the real recording pipeline while no game is running and picks the best settings that stay under 5 % CPU and GPU load; no knowledge needed
+- **Best quality automatically** — on first start (and whenever the graphics card or monitor changes) Clips Flow runs a short test with the real recording pipeline while no game is running and picks the best settings that stay under 5 % CPU and GPU load; no knowledge needed. If frames start dropping in a real game, it steps down on its own (144 → 120 → 60 FPS, then resolution), using counters the recorder keeps anyway
 - **Performance test** — run it yourself any time: three tiers (*Performance*, *Balanced*, *Quality*) with measured frame rate, CPU, game GPU load, video-engine load and file size per minute, one click to apply
 - **Replay buffer** — saves the last 15 s, 30 s, 1 min, 2 min or 5 min after the moment happened
 - **Temp clips** — a second hotkey (default `Shift+F8`) saves a clip that deletes itself after 24 hours, for moments you only want to show a friend; right-click → *Keep* to make it permanent
