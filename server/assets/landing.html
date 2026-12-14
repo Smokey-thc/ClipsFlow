@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clips Flow – leichter Game-Clip-Recorder</title>
-<meta name="description" content="Clips Flow speichert deine besten Game-Momente mit einem Tastendruck. Läuft unsichtbar im Hintergrund, unter 1 % CPU, ~150 MB RAM, stellt die beste Qualität selbst ein, keine Werbung.">
+<meta name="description" content="Clips Flow speichert deine besten Game-Momente mit einem Tastendruck. Läuft unsichtbar im Hintergrund, ~1 % CPU, ~25 MB RAM im Hintergrund, stellt die beste Qualität selbst ein, keine Werbung.">
 <meta property="og:title" content="Clips Flow – deine besten Momente, null Ballast">
 <meta property="og:description" content="Leichter Game-Clip-Recorder für Windows. Ein Tastendruck, Clip gespeichert, Link geteilt.">
 <meta property="og:image" content="/logo.png">
@@ -259,9 +259,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
   <h2 class="rv">Gebaut, um nicht aufzufallen.</h2>
   <p class="sub rv">Komplett in Rust geschrieben, ohne Browser-Oberfläche und ohne FFmpeg im Hintergrund. Die schwere Arbeit macht deine Grafikkarte – deine CPU bleibt fürs Spiel frei. Alle Werte neu gemessen im Dezember 2026 mit Version 0.6.9 auf einem echten Gaming-PC (RTX 2060, 1080p, 12 Threads).</p>
   <div class="stats">
-    <div class="stat rv"><div class="n grad-text">&lt; 1 %</div><div class="l">CPU beim Aufnehmen</div><div class="d">1080p mit 60 FPS: 0,5 % der CPU (~6 % eines Kerns) – selbst mit 144 FPS nur 0,8 %</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="144" data-suffix=" FPS">144 FPS</div><div class="l">auf dem Video-Chip</div><div class="d">kodiert auf einem extra Bauteil der Grafikkarte – im Test 0 % Last für dein Spiel</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="150" data-prefix="~" data-suffix=" MB">~150 MB</div><div class="l">Arbeitsspeicher</div><div class="d">komplett mit Oberfläche, Einblendungen und 5 Minuten Puffer bei 144 FPS</div></div>
+    <div class="stat rv"><div class="n grad-text">~1,5 %</div><div class="l">CPU bei 144 FPS</div><div class="d">dauerhaft aufnehmen in 1080p mit 144 FPS, inkl. Ton und Einblendungen – mit 60 FPS nur 0,5 %</div></div>
+    <div class="stat rv"><div class="n grad-text" data-count="144" data-suffix=" FPS">144 FPS</div><div class="l">auf dem Video-Chip</div><div class="d">kodiert auf einem extra Bauteil der Grafikkarte – im Test 0 % Last fürs Spiel. Die ~30 % „GPU“ im Task-Manager sind genau dieser Chip.</div></div>
+    <div class="stat rv"><div class="n grad-text" data-count="25" data-prefix="~" data-suffix=" MB">~25 MB</div><div class="l">RAM im Hintergrund</div><div class="d">so viel zeigt der Task-Manager, während Clips Flow im Tray mit 5 Minuten Puffer aufnimmt</div></div>
     <div class="stat rv"><div class="n grad-text">0 %</div><div class="l">CPU im Tray</div><div class="d">Fenster zu = nichts wird gezeichnet, das Programm schläft, bis du es brauchst</div></div>
     <div class="stat rv"><div class="n grad-text" data-count="20" data-prefix="~" data-suffix=" s">~20 s</div><div class="l">einmaliger Leistungstest</div><div class="d">danach stellt Clips Flow die beste Qualität selbst ein, die deinen PC kaum belastet</div></div>
     <div class="stat rv"><div class="n grad-text">&lt; 1 s</div><div class="l">bis der Clip fertig ist</div><div class="d">Taste drücken, Ton hören, Clip liegt als MP4 im Ordner</div></div>
@@ -272,7 +272,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
   <div class="compare rv" id="cmp">
     <h3>Arbeitsspeicher bei 5 Minuten Replay-Puffer</h3>
     <p>1080p · 60 FPS · 50 Mbit/s. Recorder, die den Puffer im RAM halten, brauchen allein dafür rund 1,9 GB – plus Programm.</p>
-    <div class="bar us"><span class="name">Clips Flow</span><div class="track"><div class="fill" data-w="8"></div></div><span class="val">~150 MB</span></div>
+    <div class="bar us"><span class="name">Clips Flow</span><div class="track"><div class="fill" data-w="2"></div></div><span class="val">~25 MB</span></div>
     <div class="bar them"><span class="name">Puffer im RAM (gerechnet)</span><div class="track"><div class="fill" data-w="100"></div></div><span class="val">~2 GB+</span></div>
   </div>
 </div></section>
