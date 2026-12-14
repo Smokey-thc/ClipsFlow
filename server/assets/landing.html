@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clips Flow – leichter Game-Clip-Recorder</title>
-<meta name="description" content="Clips Flow speichert deine besten Game-Momente mit einem Tastendruck. Läuft unsichtbar im Hintergrund, ~6 % eines CPU-Kerns, ~120 MB RAM, keine Werbung.">
+<meta name="description" content="Clips Flow speichert deine besten Game-Momente mit einem Tastendruck. Läuft unsichtbar im Hintergrund, unter 1 % CPU, ~150 MB RAM, stellt die beste Qualität selbst ein, keine Werbung.">
 <meta property="og:title" content="Clips Flow – deine besten Momente, null Ballast">
 <meta property="og:description" content="Leichter Game-Clip-Recorder für Windows. Ein Tastendruck, Clip gespeichert, Link geteilt.">
 <meta property="og:image" content="/logo.png">
@@ -218,7 +218,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
 
 <header class="hero" id="top"><div class="wrap">
   <div>
-    <a class="pill" href="#neu"><b>NEU</b> Version {{VERSION}} – Temp-Clips, echte Spiel-Icons, jetzt Open Source</a>
+    <a class="pill" href="#neu"><b>NEU</b> Version {{VERSION}} – beste Qualität automatisch, ohne was einzustellen</a>
     <h1>Deine besten Momente.<br><span class="grad-text">Null Ballast.</span></h1>
     <p class="lead">Clips Flow läuft unsichtbar im Hintergrund, erkennt jedes Spiel auf deinem PC und speichert mit einem Tastendruck die letzten Minuten – in Top-Qualität, bis 240 FPS, mit eigenem Profil pro Spiel.</p>
     <div class="cta">
@@ -257,10 +257,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
 <section id="leistung"><div class="wrap">
   <p class="eyebrow rv">Leistung</p>
   <h2 class="rv">Gebaut, um nicht aufzufallen.</h2>
-  <p class="sub rv">Komplett in Rust geschrieben, ohne Browser-Oberfläche und ohne FFmpeg im Hintergrund. Die schwere Arbeit macht deine Grafikkarte – deine CPU bleibt fürs Spiel frei. Alle Werte gemessen auf einem echten Gaming-PC (RTX 2060, 1080p, 60 FPS).</p>
+  <p class="sub rv">Komplett in Rust geschrieben, ohne Browser-Oberfläche und ohne FFmpeg im Hintergrund. Die schwere Arbeit macht deine Grafikkarte – deine CPU bleibt fürs Spiel frei. Alle Werte neu gemessen im Dezember 2026 mit Version 0.6.9 auf einem echten Gaming-PC (RTX 2060, 1080p, 12 Threads).</p>
   <div class="stats">
-    <div class="stat rv"><div class="n grad-text" data-count="6" data-prefix="~" data-suffix=" %">~6 %</div><div class="l">eines CPU-Kerns</div><div class="d">beim dauerhaften Aufnehmen in 1080p mit 60 FPS – inkl. Ton und Tastatur-Einblendung</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="120" data-prefix="~" data-suffix=" MB">~120 MB</div><div class="l">Arbeitsspeicher</div><div class="d">im Hintergrund – egal ob 30 Sekunden oder 5 Minuten Puffer</div></div>
+    <div class="stat rv"><div class="n grad-text">&lt; 1 %</div><div class="l">CPU beim Aufnehmen</div><div class="d">1080p mit 60 FPS: 0,5 % der CPU (~6 % eines Kerns) – selbst mit 144 FPS nur 0,8 %</div></div>
+    <div class="stat rv"><div class="n grad-text" data-count="144" data-suffix=" FPS">144 FPS</div><div class="l">auf dem Video-Chip</div><div class="d">kodiert auf einem extra Bauteil der Grafikkarte – im Test 0 % Last für dein Spiel</div></div>
+    <div class="stat rv"><div class="n grad-text" data-count="150" data-prefix="~" data-suffix=" MB">~150 MB</div><div class="l">Arbeitsspeicher</div><div class="d">komplett mit Oberfläche, Einblendungen und 5 Minuten Puffer bei 144 FPS</div></div>
+    <div class="stat rv"><div class="n grad-text">0 %</div><div class="l">CPU im Tray</div><div class="d">Fenster zu = nichts wird gezeichnet, das Programm schläft, bis du es brauchst</div></div>
+    <div class="stat rv"><div class="n grad-text" data-count="20" data-prefix="~" data-suffix=" s">~20 s</div><div class="l">einmaliger Leistungstest</div><div class="d">danach stellt Clips Flow die beste Qualität selbst ein, die deinen PC kaum belastet</div></div>
     <div class="stat rv"><div class="n grad-text">&lt; 1 s</div><div class="l">bis der Clip fertig ist</div><div class="d">Taste drücken, Ton hören, Clip liegt als MP4 im Ordner</div></div>
     <div class="stat rv"><div class="n grad-text">{{SIZE_MB}} MB</div><div class="l">ein einziges Programm</div><div class="d">kein Installer-Ballast, keine Zusatzdienste, keine Laufzeit-Pakete</div></div>
     <div class="stat rv"><div class="n grad-text" data-count="5" data-suffix=" Min">5 Min</div><div class="l">Replay-Puffer</div><div class="d">liegt auf der SSD statt im RAM – deshalb bleibt der Speicher klein</div></div>
@@ -269,7 +272,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
   <div class="compare rv" id="cmp">
     <h3>Arbeitsspeicher bei 5 Minuten Replay-Puffer</h3>
     <p>1080p · 60 FPS · 50 Mbit/s. Recorder, die den Puffer im RAM halten, brauchen allein dafür rund 1,9 GB – plus Programm.</p>
-    <div class="bar us"><span class="name">Clips Flow</span><div class="track"><div class="fill" data-w="6"></div></div><span class="val">~120 MB</span></div>
+    <div class="bar us"><span class="name">Clips Flow</span><div class="track"><div class="fill" data-w="8"></div></div><span class="val">~150 MB</span></div>
     <div class="bar them"><span class="name">Puffer im RAM (gerechnet)</span><div class="track"><div class="fill" data-w="100"></div></div><span class="val">~2 GB+</span></div>
   </div>
 </div></section>
@@ -290,8 +293,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
   <h2 class="rv">Alles, was du brauchst. Nichts, was nervt.</h2>
   <p class="sub rv">Kein Feed, keine Abos, keine Pop-ups – nur ein richtig guter Recorder.</p>
   <div class="features">
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div><h3>Temp-Clips</h3><p>Zweite Taste (<kbd>Shift</kbd>+<kbd>F8</kbd>) für Momente, die du nur kurz zeigen willst – der Clip löscht sich nach 24 Stunden von selbst. Behalten? Ein Rechtsklick.</p><span class="tag">Neu</span></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L5 21"/></svg></div><h3>Echte Spiel-Icons</h3><p>Das Icon kommt direkt aus der Spiel-Datei. Kein Spiel im Vordergrund? Dann landet der Clip sauber unter „Desktop“.</p><span class="tag">Neu</span></div>
+    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><path d="m10 12 1.5 1.5L14.5 10"/></svg></div><h3>Beste Qualität automatisch</h3><p>Ein kurzer Test beim ersten Start – danach nimmt Clips Flow die beste Qualität, die deinen PC kaum belastet. Neuer Test nur, wenn sich Grafikkarte oder Monitor ändern. Du musst nichts einstellen.</p><span class="tag">Neu</span></div>
+    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div><h3>Temp-Clips</h3><p>Zweite Taste (<kbd>Shift</kbd>+<kbd>F8</kbd>) für Momente, die du nur kurz zeigen willst – der Clip löscht sich nach 24 Stunden von selbst. Behalten? Ein Rechtsklick.</p></div>
+    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L5 21"/></svg></div><h3>Echte Spiel-Icons</h3><p>Das Icon kommt direkt aus der Spiel-Datei. Kein Spiel im Vordergrund? Dann landet der Clip sauber unter „Desktop“.</p></div>
     <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div><h3>Replay-Puffer</h3><p>Speichert rückwirkend die letzten 10 Sekunden bis 5 Minuten – du drückst erst, nachdem es passiert ist.</p></div>
     <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M7 12h4M9 10v4M15 11h.01M18 13h.01"/></svg></div><h3>Erkennt jedes Spiel</h3><p>Steam, Epic, Riot, Roblox oder die Spieleliste von Windows – Clips Flow findet alles, was du installiert hast, und nimmt nur auf, wenn du spielst.</p></div>
     <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></div><h3>Spielprofile</h3><p>Jedes Spiel mit eigenen Einstellungen – FPS, Qualität, Clip-Länge, Tonspuren. Startet das Spiel, wechselt Clips Flow automatisch.</p></div>
