@@ -168,6 +168,8 @@ impl Core {
             in_dev: s.audio_input.clone(),
             monitor: s.monitor.clone(),
             overlay: overlay_cfg(&s),
+            buffer_ram: s.buffer_ram,
+            buffer_dir: settings::buffer_path(&s),
         }
     }
 
@@ -200,7 +202,7 @@ impl Core {
         let may_start = RETRY_AT.lock().unwrap().map(|t| std::time::Instant::now() >= t).unwrap_or(true);
         if want && rec.is_none() && may_start {
             let profile = game.as_ref().is_some_and(|g| all.profiles.contains_key(g.id));
-            match recorder::Recorder::start_native(&settings::buffer_dir(), cfg) {
+            match recorder::Recorder::start_native(&settings::prepare_buffer(&cfg.buffer_dir), cfg) {
                 Ok(r) => {
                     rlog(&format!(
                         "Aufnahme gestartet ({}, Spiel: {}{}, {} FPS{}{})",
@@ -656,7 +658,7 @@ impl Core {
         let own = game.as_ref().is_some_and(|g| all.profiles.contains_key(g.id));
         let base = w.base.replace((now.0, now.1, now.2, rec_fps.unwrap_or(0)));
         let Some((e0, d0, a0, f0)) = base else { return };
-        if !all.auto_quality || own || self.benching.load(Ordering::SeqCst) || rec_fps != Some(all.fps) || f0 != all.fps {
+        if game.is_none() || !all.auto_quality || own || self.benching.load(Ordering::SeqCst) || rec_fps != Some(all.fps) || f0 != all.fps {
             w.strikes = 0;
             return;
         }

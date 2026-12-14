@@ -47,6 +47,7 @@ pub struct Settings {
     pub capture_game: bool,
     pub max_height: u32,
     pub auto_quality: bool,
+    pub buffer_ram: bool,
     pub auto_key: String,
     pub profiles: std::collections::BTreeMap<String, GameProfile>,
 }
@@ -129,6 +130,7 @@ impl Default for Settings {
             capture_game: false,
             max_height: 0,
             auto_quality: true,
+            buffer_ram: false,
             auto_key: String::new(),
             profiles: Default::default(),
         }
@@ -271,6 +273,29 @@ pub fn custom_sound() -> PathBuf {
     dir.join("clip-sound.wav")
 }
 
+pub fn buffer_path(s: &Settings) -> PathBuf {
+    crate::clips::meta_dir(&clip_dir(s)).join("buffer")
+}
+
+pub fn prepare_buffer(d: &std::path::Path) -> PathBuf {
+    let d = d.to_path_buf();
+    if std::fs::create_dir_all(d.join("native")).is_ok() {
+        let local = buffer_dir();
+        if local != d {
+            if let Ok(rd) = std::fs::read_dir(local.join("native")) {
+                for e in rd.flatten() {
+                    if e.file_name().to_string_lossy().ends_with(".pkt") {
+                        let _ = std::fs::remove_file(e.path());
+                    }
+                }
+            }
+        }
+        d
+    } else {
+        buffer_dir()
+    }
+}
+
 pub fn buffer_dir() -> PathBuf {
     let dir = paths::local_dir().join("buffer");
     let _ = std::fs::create_dir_all(&dir);
@@ -280,6 +305,18 @@ pub fn buffer_dir() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn buffer_next_to_clips() {
+        let clips = std::env::temp_dir().join("lc-buffer-test-clips");
+        let s = Settings { save_dir: clips.to_string_lossy().into_owned(), ..Default::default() };
+        let p = buffer_path(&s);
+        assert_eq!(p, clips.join(".lightclips").join("buffer"));
+        let d = prepare_buffer(&p);
+        assert_eq!(d, p);
+        assert!(d.join("native").is_dir());
+        let _ = std::fs::remove_dir_all(&clips);
+    }
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("cf-migtest-{name}-{}", std::process::id()));

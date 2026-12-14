@@ -197,6 +197,8 @@ pub fn run(state: &Arc<Mutex<State>>, s: &Settings, game_pid: u32) {
             in_dev: String::new(),
             monitor: s.monitor.clone(),
             overlay: crate::core::overlay_cfg(s),
+            buffer_ram: s.buffer_ram,
+            buffer_dir: dir.clone(),
         };
         let res = out.unwrap_or(base);
         let mut o = Outcome { preset: *p, out: res, fps: 0.0, drop_pct: 0.0, cpu_pct: 0.0, gpu_pct: None, enc_pct: None, mbit: 0.0, error: None };

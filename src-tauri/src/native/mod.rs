@@ -116,9 +116,14 @@ impl NativeRecorder {
         let out = cfg.out.unwrap_or(r);
         let (w, h) = (out.w & !1, out.h & !1);
         let fps = cfg.fps.clamp(10, 240);
-        let cap = std::env::var("LC_NATIVE_CAP").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| crate::recorder::max_mbps(w, h, fps) * 5 / 4);
+        let mut cap = std::env::var("LC_NATIVE_CAP").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| crate::recorder::max_mbps(w, h, fps) * 5 / 4);
+        if cfg.buffer_ram {
+            cap = cap.min(crate::recorder::ram_cap_mbps(cfg.clip_seconds));
+        }
         let run = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        let ring = Arc::new(Mutex::new(ring::Ring::new(&dir.join("native"), cfg.clip_seconds + 20, run).map_err(|e| format!("Puffer-Ordner: {e}"))?));
+        let ring = if cfg.buffer_ram { ring::Ring::new_mem(&dir.join("native"), cfg.clip_seconds + crate::recorder::RAM_MARGIN_SECS, run, crate::recorder::RAM_BUDGET_MB << 20) } else { ring::Ring::new(&dir.join("native"), cfg.clip_seconds + 20, run) };
+        let ring = Arc::new(Mutex::new(ring.map_err(|e| format!("Puffer-Ordner: {e}"))?));
+        log.line(&format!("Puffer: {}", if cfg.buffer_ram { "im RAM".to_string() } else { dir.join("native").display().to_string() }));
         let stop = Arc::new(AtomicBool::new(false));
         let alive = Arc::new(AtomicBool::new(true));
         let error = Arc::new(Mutex::new(String::new()));
@@ -778,6 +783,8 @@ pub fn self_test(secs: u32) {
         } else {
             Default::default()
         },
+        buffer_ram: std::env::var("LC_TEST_RAM").is_ok(),
+        buffer_dir: base.join("buffer-test"),
     };
     let dir = base.join("buffer-test");
     match NativeRecorder::start(&dir, &cfg, &rlog) {

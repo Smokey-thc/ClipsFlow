@@ -1239,6 +1239,40 @@ fn tab_rec(app: &mut App, ui: &mut Ui) {
                 act.push(Box::new(|s| s.only_in_game = !s.only_in_game));
             }
         });
+        divider(ui);
+        let ram_gb = {
+            static TOTAL: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+            *TOTAL.get_or_init(|| {
+                let mut sys = sysinfo::System::new();
+                sys.refresh_memory();
+                sys.total_memory()
+            }) as f64 / 1_073_741_824.0
+        };
+        let need_gb = {
+            let base = crate::native::bench::base_res(&s);
+            let out = crate::native::bench::scaled(base, s.max_height).unwrap_or(base);
+            let q = match s.quality {
+                q if q <= 15 => 30.0,
+                16..=17 => 22.0,
+                _ => 14.0,
+            };
+            let mbit = (q * ((out.w * out.h) as f64 / (1920.0 * 1080.0)).powf(0.75) * (s.fps as f64 / 60.0).powf(0.25)).min(crate::recorder::ram_cap_mbps(s.clip_seconds) as f64);
+            mbit * (s.clip_seconds + crate::recorder::RAM_MARGIN_SECS) as f64 / 8.0 / 1024.0
+        };
+        let drive = crate::settings::clip_dir(&s).to_string_lossy().chars().take(2).collect::<String>();
+        let rdesc = if s.buffer_ram {
+            format!("Die letzten Minuten liegen im Arbeitsspeicher – deine SSD wird gar nicht beschrieben · braucht ca. {need_gb:.1} GB, nie mehr als 0,9 GB, von {ram_gb:.0} GB RAM")
+        } else {
+            format!("Aus: Puffer liegt auf {drive} neben deinen Clips · An: im Arbeitsspeicher, schont die SSD, braucht ca. {need_gb:.1} GB (max. 0,9 GB) von {ram_gb:.0} GB RAM")
+        };
+        setting_row(ui, "Puffer im RAM", &rdesc, false, true, |ui| {
+            if ram_gb < 12.0 && !s.buffer_ram {
+                ui.label(rt("wenig RAM", 11.5, W::Semi, TEXT3));
+            }
+            if toggle(ui, s.buffer_ram, &grad).clicked() {
+                act.push(Box::new(|s| s.buffer_ram = !s.buffer_ram));
+            }
+        });
     });
     for a in act {
         app.save(a);

@@ -18,6 +18,13 @@ pub fn max_mbps(w: u32, h: u32, fps: u32) -> u32 {
     ((px * 50 / (1920 * 1080 * 60)) as u32).clamp(30, 150)
 }
 
+pub const RAM_BUDGET_MB: u64 = 900;
+pub const RAM_MARGIN_SECS: u32 = 6;
+
+pub fn ram_cap_mbps(clip_seconds: u32) -> u32 {
+    ((RAM_BUDGET_MB * 8 / (clip_seconds + RAM_MARGIN_SECS).max(1) as u64) as u32).clamp(8, 150)
+}
+
 pub fn pipeline_label(p: &str) -> String {
     p.split_once('|').map(|(_, l)| l).unwrap_or(p).to_string()
 }
@@ -36,6 +43,8 @@ pub struct RecConfig {
     pub in_dev: String,
     pub monitor: String,
     pub overlay: crate::native::overlay_gfx::OverlayCfg,
+    pub buffer_ram: bool,
+    pub buffer_dir: PathBuf,
 }
 
 pub struct Recorder {
@@ -57,7 +66,7 @@ impl Recorder {
                 }
             }
         }
-        let rlog = dir.with_file_name("recorder.log");
+        let rlog = crate::paths::log_file();
         let n = crate::native::NativeRecorder::start(dir, &cfg, &rlog)?;
         Ok(Self {
             audio: n.audio.clone(),
