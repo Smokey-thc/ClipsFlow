@@ -1495,7 +1495,7 @@ dependencies = [
 
 [[package]]
 name = "lightclips"
-version = "0.6.14"
+version = "0.6.15"
 dependencies = [
  "chrono",
  "cpal",
