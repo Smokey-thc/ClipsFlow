@@ -10,9 +10,11 @@ pub struct Meta {
     pub duration: f64,
     pub created: u64,
     pub fav: bool,
+    /// Temp clip: unix time when it gets deleted. 0 = normal clip.
     pub expires: u64,
 }
 
+/// How long a temp clip (Shift+F8) lives.
 pub const TEMP_SECS: u64 = 24 * 3600;
 
 #[derive(Serialize, Clone)]
@@ -119,6 +121,7 @@ pub fn stamp_from_name(stem: &str) -> Option<u64> {
     })
 }
 
+/// Deletes expired temp clips. Favorites are never deleted.
 pub fn purge_expired(clip_dir: &Path) -> usize {
     let now = now();
     let mut n = 0;
@@ -147,6 +150,7 @@ pub fn list(clip_dir: &Path) -> Vec<LocalClip> {
                 && !p.to_string_lossy().ends_with(".part.mp4")
         })
         .filter_map(|p| load(&p))
+        // hide temp clips that expired but were not purged yet
         .filter(|c| c.expires == 0 || c.fav || now() < c.expires)
         .collect();
     v.sort_by_key(|c| std::cmp::Reverse(c.created));

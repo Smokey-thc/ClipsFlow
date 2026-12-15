@@ -510,6 +510,7 @@ fn clip_card(app: &mut App, ui: &mut Ui, r: Rect, th: f32, i: usize) {
     let dr = Rect::from_min_size(thumb.right_bottom() - Vec2::new(dw + 8.0, 28.0), Vec2::new(dw, 20.0));
     ui.painter().rect_filled(dr, cr(6.0), Color32::from_black_alpha(160));
     ui.painter().text(dr.center(), Align2::CENTER_CENTER, d, df, Color32::WHITE);
+    // temp clip badge with time left
     if c.expires > 0 {
         let t = format!("TEMP · {}", temp_left(c.expires));
         let tf2 = font(10.5, W::Black);
@@ -708,6 +709,7 @@ fn rename_modal(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// Time left of a temp clip, e.g. "5 h" or "12 min".
 pub fn temp_left(expires: u64) -> String {
     let left = expires.saturating_sub(crate::clips::now());
     if left >= 3600 {
@@ -717,6 +719,7 @@ pub fn temp_left(expires: u64) -> String {
     }
 }
 
+/// "Keep" button on a temp clip.
 pub fn keep_clip(app: &mut App, path: &str) {
     match core().keep_clip(path) {
         Ok(u) => {

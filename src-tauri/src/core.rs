@@ -357,6 +357,7 @@ impl Core {
             duration,
             created,
             fav: false,
+            // temp clip: delete after 24 h
             expires: if temp { created + clips::TEMP_SECS } else { 0 },
         };
         clips::write_meta(&out, &meta)?;
@@ -398,6 +399,7 @@ impl Core {
         self.trigger_save_as(false)
     }
 
+    /// Shift+F8: saves a temp clip that is deleted after 24 h.
     pub fn trigger_save_temp(&'static self) {
         self.trigger_save_as(true)
     }
@@ -499,6 +501,7 @@ impl Core {
         clips::load(Path::new(path)).ok_or_else(|| "Clip nicht gefunden".into())
     }
 
+    /// "Keep" on a temp clip: turns it into a normal clip.
     pub fn keep_clip(&self, path: &str) -> Result<clips::LocalClip, String> {
         let p = self.in_clip_dir(path)?;
         let mut m = clips::read_meta(&p);
@@ -507,6 +510,7 @@ impl Core {
         clips::load(Path::new(path)).ok_or_else(|| "Clip nicht gefunden".into())
     }
 
+    /// Deletes expired temp clips every 10 minutes.
     pub fn spawn_temp_cleanup(&'static self) {
         std::thread::Builder::new()
             .name("temp-clips".into())
