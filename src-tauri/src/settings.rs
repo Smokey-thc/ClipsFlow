@@ -203,17 +203,80 @@ fn file() -> Result<PathBuf, String> {
 }
 
 pub fn read() -> Settings {
-    file()
-        .ok()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|t| serde_json::from_str::<Settings>(&t).ok())
-        .unwrap_or_default()
-        .normalized()
+    let Some(text) = file().ok().and_then(|p| std::fs::read_to_string(p).ok()) else {
+        return Settings::default().normalized();
+    };
+    let (s, plain_token) = from_disk(&text);
+    let s = s.normalized();
+    if plain_token {
+        // older versions stored the token readable; re-save it encrypted
+        let _ = write(&s);
+    }
+    s
 }
 
 pub fn write(s: &Settings) -> Result<(), String> {
-    let json = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?;
-    std::fs::write(file()?, json).map_err(|e| e.to_string())
+    std::fs::write(file()?, to_disk(s)?).map_err(|e| e.to_string())
+}
+
+// the cloud token is stored DPAPI-encrypted ("token_dpapi"), never as plain text
+const TOKEN_KEY: &str = "token_dpapi";
+
+fn to_disk(s: &Settings) -> Result<String, String> {
+    let mut v = serde_json::to_value(s).map_err(|e| e.to_string())?;
+    let obj = v.as_object_mut().ok_or("settings")?;
+    obj.remove("token");
+    if !s.token.is_empty() {
+        let enc = secret::protect(s.token.as_bytes()).ok_or("Token konnte nicht verschlüsselt werden")?;
+        obj.insert(TOKEN_KEY.into(), serde_json::Value::String(secret::to_hex(&enc)));
+    }
+    serde_json::to_string_pretty(&v).map_err(|e| e.to_string())
+}
+
+/// Returns the settings and whether the file still held a plain-text token.
+fn from_disk(text: &str) -> (Settings, bool) {
+    let Ok(mut v) = serde_json::from_str::<serde_json::Value>(text) else { return (Settings::default(), false) };
+    let enc = v.get(TOKEN_KEY).and_then(|t| t.as_str()).map(str::to_owned);
+    let plain = v.get("token").and_then(|t| t.as_str()).map_or(false, |t| !t.is_empty());
+    let mut s: Settings = serde_json::from_value(v.take()).unwrap_or_default();
+    if let Some(token) = enc.and_then(|h| secret::from_hex(&h)).and_then(|b| secret::unprotect(&b)) {
+        s.token = String::from_utf8(token).unwrap_or_default();
+    }
+    (s, plain)
+}
+
+mod secret {
+    use windows_sys::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows_sys::Win32::Security::Cryptography::{
+        CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
+    };
+
+    fn run(data: &[u8], protect: bool) -> Option<Vec<u8>> {
+        let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
+        let mut out = CRYPT_INTEGER_BLOB { cbData: 0, pbData: std::ptr::null_mut() };
+        let ok = unsafe {
+            if protect {
+                CryptProtectData(&input, std::ptr::null(), std::ptr::null(), std::ptr::null(), std::ptr::null(), CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+            } else {
+                CryptUnprotectData(&input, std::ptr::null_mut(), std::ptr::null(), std::ptr::null(), std::ptr::null(), CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+            }
+        };
+        if ok == 0 || out.pbData.is_null() {
+            return None;
+        }
+        let bytes = unsafe { std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec() };
+        unsafe { LocalFree(out.pbData as HLOCAL) };
+        Some(bytes)
+    }
+
+    pub fn protect(data: &[u8]) -> Option<Vec<u8>> { run(data, true) }
+    pub fn unprotect(data: &[u8]) -> Option<Vec<u8>> { run(data, false) }
+
+    pub fn to_hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+    pub fn from_hex(h: &str) -> Option<Vec<u8>> {
+        if h.len() % 2 != 0 { return None; }
+        (0..h.len()).step_by(2).map(|i| u8::from_str_radix(h.get(i..i + 2)?, 16).ok()).collect()
+    }
 }
 
 const CLIP_FOLDER: &str = "Clips Flow";
@@ -314,6 +377,24 @@ pub fn buffer_dir() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn token_never_plain_on_disk() {
+        let s = Settings { token: "geheim-123".into(), ..Default::default() };
+        let disk = to_disk(&s).unwrap();
+        assert!(!disk.contains("geheim-123"));
+        assert!(!disk.contains("\"token\""));
+        let (back, plain) = from_disk(&disk);
+        assert_eq!(back.token, "geheim-123");
+        assert!(!plain);
+        // old file with a plain token: still read, flagged for re-save
+        let (old, plain) = from_disk(r#"{"token":"alt-456","fps":144}"#);
+        assert_eq!(old.token, "alt-456");
+        assert_eq!(old.fps, 144);
+        assert!(plain);
+        // no token: nothing written
+        assert!(!to_disk(&Settings::default()).unwrap().contains("token"));
+    }
 
     #[test]
     fn buffer_next_to_clips() {
