@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clips Flow – leichter Game-Clip-Recorder</title>
-<meta name="description" content="Clips Flow speichert deine besten Game-Momente mit einem Tastendruck. Läuft unsichtbar im Hintergrund, ~1 % CPU, ~25 MB RAM im Hintergrund, stellt die beste Qualität selbst ein, keine Werbung.">
+<meta name="description" content="Clips Flow speichert deine besten Game-Momente mit einem Tastendruck. Läuft unsichtbar im Hintergrund, ~25 MB RAM, stellt die beste Qualität selbst ein, keine Werbung.">
 <meta property="og:title" content="Clips Flow – deine besten Momente, null Ballast">
 <meta property="og:description" content="Leichter Game-Clip-Recorder für Windows. Ein Tastendruck, Clip gespeichert, Link geteilt.">
 <meta property="og:image" content="/logo.png">
-<meta name="theme-color" content="#0a0a12">
+<meta name="theme-color" content="#101012">
 <link rel="icon" href="/logo.png">
 <style>
 :root{
-  --bg:#07070d;--bg2:#0d0d17;--card:rgba(22,20,36,.72);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
-  --text:#f1f0f8;--text2:#a7a5bd;--text3:#74728a;
-  --violet:#7c5cff;--purple:#c34bff;--pink:#ff4fa3;--cyan:#38d9f5;--green:#34d399;
-  --grad:linear-gradient(135deg,var(--violet),var(--purple) 50%,var(--pink));
+  --bg:#101012;--solid:#18181b;--solid2:#202024;--solid3:#2a2a2f;
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.13);
+  --text:#ececee;--text2:#a6a6ac;--text3:#7a7a82;
+  --accent:#b04eff;--hi:#ff4fa3;--cyan:#3dc8e6;--green:#3ddc97;--rec:#ff3d5a;
+  --grad:linear-gradient(90deg,var(--accent),var(--hi));
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -24,313 +25,355 @@ body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI Var
 a{color:inherit}
 .wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 20px}
 .grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(800px 520px at 85% -8%,rgba(195,75,255,.22),transparent 62%),
-             radial-gradient(700px 500px at -5% 30%,rgba(124,92,255,.16),transparent 60%),
-             radial-gradient(600px 400px at 60% 110%,rgba(255,79,163,.12),transparent 60%)}
-.grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
-  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
-  background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 0%,#000 20%,transparent 70%)}
-main,header,footer{position:relative;z-index:1}
+.lbl{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--text3)}
+svg{flex:none}
 
-/* ── Navigation ── */
-nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(7,7,13,.62);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;text-decoration:none;letter-spacing:-.01em}
-.brand img{width:32px;height:32px;filter:drop-shadow(0 0 12px rgba(160,80,255,.55))}
-.nav-links{display:flex;gap:24px;margin-left:auto}
-.nav-links a{color:var(--text2);text-decoration:none;font-size:14px;font-weight:600;transition:color .2s}
-.nav-links a:hover{color:var(--text)}
-.nav-links a.gh{display:inline-flex;align-items:center;gap:7px}
-.nav-links a.gh svg,.btn svg.gh,footer a svg{width:16px;height:16px}
-footer a{color:var(--text2);text-decoration:none;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
-footer a:hover{color:var(--text)}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:11px 18px;border-radius:12px;background:var(--grad);color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:0;box-shadow:0 10px 30px -10px rgba(195,75,255,.75);transition:transform .2s,filter .2s,box-shadow .2s}
-.btn:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 14px 40px -10px rgba(195,75,255,.95)}
-.btn.ghost{background:rgba(255,255,255,.06);box-shadow:none;border:1px solid var(--line2)}
-.btn.ghost:hover{background:rgba(255,255,255,.1)}
+/* ── Titelleiste (wie in der App) ── */
+nav{position:sticky;top:0;z-index:20;background:rgba(16,16,18,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:60px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none}
+.brand img{width:28px;height:28px}
+.status{display:inline-flex;align-items:center;gap:9px;padding:6px 14px;border-radius:99px;background:var(--solid);border:1px solid var(--line2);font-size:13px;font-weight:600;color:var(--text2);text-decoration:none;white-space:nowrap}
+.status b{color:var(--text);font-variant-numeric:tabular-nums}
+.live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:live 2s infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(61,220,151,.55)}70%{box-shadow:0 0 0 8px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+.nav-r{display:flex;align-items:center;gap:18px;justify-content:flex-end}
+.nav-r a.lnk{color:var(--text2);text-decoration:none;font-size:14px;font-weight:600}
+.nav-r a.lnk:hover{color:var(--text)}
+.ghi{width:16px;height:16px}
+
+.btn{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:12px;background:var(--grad);color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:0;transition:filter .2s,transform .2s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.ghost{background:var(--solid);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--solid2)}
+.btn.big{padding:14px 24px;font-size:16px;border-radius:14px}
 .btn svg{width:18px;height:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:var(--solid3);color:var(--text2);font-size:12.5px;font-weight:600}
+.chip svg{width:13px;height:13px;color:var(--green)}
+kbd{display:inline-block;padding:1px 8px;border-radius:7px;background:var(--solid3);border:1px solid var(--line2);border-bottom-width:3px;font:700 13px/1.5 "Segoe UI",system-ui;color:#fff}
 
 /* ── Hero ── */
-.hero{padding:84px 0 40px}
-.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:99px;background:rgba(124,92,255,.12);border:1px solid rgba(124,92,255,.35);color:#d9cfff;font-size:13px;font-weight:600;text-decoration:none}
-.pill b{background:var(--grad);color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;letter-spacing:.04em}
-h1{font-size:clamp(38px,5.6vw,64px);line-height:1.04;letter-spacing:-.035em;margin:20px 0 18px;font-weight:800}
-.lead{font-size:clamp(16px,1.6vw,19px);color:var(--text2);max-width:560px;margin:0 0 30px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.cta .btn{padding:15px 24px;font-size:16px;border-radius:14px}
-.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;color:var(--text3);font-size:13.5px}
-.meta span{display:inline-flex;align-items:center;gap:6px}
-.meta svg{width:15px;height:15px;color:var(--green)}
+.hero{padding:76px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:1fr 1.08fr;gap:52px;align-items:center}
+.state{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.state .dot{width:8px;height:8px;border-radius:50%;background:var(--rec);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+h1{font-size:clamp(38px,5.4vw,62px);line-height:1.04;letter-spacing:-.035em;margin:0 0 18px;font-weight:800}
+.lead{font-size:clamp(16px,1.6vw,18.5px);color:var(--text2);max-width:540px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
 
-/* App-Fenster-Attrappe */
-.mock{position:relative;border-radius:18px;background:linear-gradient(180deg,#121220,#0b0b14);border:1px solid var(--line2);box-shadow:0 40px 120px -30px rgba(124,92,255,.55),0 0 0 1px rgba(255,255,255,.03) inset;overflow:hidden;animation:float 7s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-10px) rotate(.4deg)}}
-.mock-bar{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-bottom:1px solid var(--line);background:rgba(7,7,12,.6)}
-.mock-bar img{width:20px;height:20px}
-.mock-bar .t{font-weight:700;font-size:13px}
-.mock-bar .live{margin:0 auto;display:flex;align-items:center;gap:7px;padding:4px 12px;border-radius:99px;background:#10101a;border:1px solid rgba(56,217,245,.35);font-size:11.5px;font-weight:600;color:var(--text2)}
-.dot{width:8px;height:8px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 10px #ff4d5e;animation:pulse 1.6s infinite}
-@keyframes pulse{50%{opacity:.35}}
-.mock-body{display:grid;grid-template-columns:120px 1fr;min-height:300px}
-.mock-side{border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:6px}
-.mock-side i{display:block;height:24px;border-radius:7px;background:rgba(255,255,255,.04)}
-.mock-side i.on{background:var(--grad);box-shadow:0 6px 20px -6px rgba(195,75,255,.8)}
-.mock-main{padding:14px}
-.mock-feat{height:118px;border-radius:12px;position:relative;overflow:hidden;border:1px solid rgba(255,190,70,.45);
-  background:radial-gradient(120px 80px at 80% 20%,rgba(255,79,163,.55),transparent 70%),radial-gradient(160px 100px at 10% 90%,rgba(56,217,245,.4),transparent 70%),linear-gradient(135deg,#1b1530,#0f1424)}
-.mock-feat .lbl{position:absolute;left:12px;bottom:12px}
-.mock-feat .lbl small{display:block;color:#ffcf6a;font-size:9.5px;font-weight:800;letter-spacing:.12em}
-.mock-feat .lbl b{font-size:15px}
-.mock-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.mock-cards div{height:62px;border-radius:9px;border:1px solid var(--line)}
-.mock-cards div:nth-child(1){background:linear-gradient(135deg,#2a1d4d,#132033)}
-.mock-cards div:nth-child(2){background:linear-gradient(135deg,#3a1630,#1a1a2e)}
-.mock-cards div:nth-child(3){background:linear-gradient(135deg,#11303a,#1f1838)}
-.toast{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(18,16,30,.92);border:1px solid rgba(52,211,153,.4);box-shadow:0 14px 40px -10px rgba(0,0,0,.8);font-size:12.5px;animation:toast 6s ease-in-out infinite}
-.toast .ok{width:22px;height:22px;border-radius:50%;background:rgba(52,211,153,.18);display:grid;place-items:center;color:var(--green)}
-.toast small{display:block;color:var(--text3);font-size:11px}
-@keyframes toast{0%,12%{opacity:0;transform:translateY(12px)}20%,80%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(12px)}}
-.keys{position:absolute;left:-26px;bottom:-22px;display:grid;grid-template-columns:repeat(3,30px);gap:5px;padding:10px;border-radius:12px;background:rgba(10,8,20,.8);border:1px solid rgba(195,75,255,.45);box-shadow:0 0 30px -6px rgba(195,75,255,.6);transform:rotate(-4deg)}
-.keys span{height:30px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;background:#141222;border:1px solid rgba(255,255,255,.12);color:#cfcde0}
-.keys span.down{background:var(--grad);color:#fff;box-shadow:0 0 14px rgba(195,75,255,.9);animation:press 1.2s infinite}
-.keys span.down:nth-of-type(5){animation-delay:.4s}
-@keyframes press{50%{filter:brightness(.6);box-shadow:none}}
-.hero-art{position:relative;padding:10px 0 30px 20px}
+/* App-Fenster */
+.app{border-radius:16px;background:var(--bg);border:1px solid var(--line2);box-shadow:0 40px 100px -30px rgba(176,78,255,.35),0 20px 60px -20px rgba(0,0,0,.8);overflow:hidden;font-size:12px}
+.app-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:38px;padding:0 12px;border-bottom:1px solid var(--line)}
+.app-bar .t{display:flex;align-items:center;gap:7px;font-weight:700;font-size:12px}
+.app-bar .t img{width:16px;height:16px}
+.app-bar .g{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--solid);border:1px solid var(--line2);font-size:10.5px;font-weight:600;color:var(--text2)}
+.app-bar .g i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.app-bar .w{justify-self:end;display:flex;gap:14px;color:var(--text3);font-size:11px}
+.app-body{display:grid;grid-template-columns:132px 1fr}
+.side{border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:3px}
+.side span{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-radius:8px;color:var(--text2);font-weight:600;font-size:11.5px}
+.side span small{color:var(--text3);font-size:10px}
+.side span.on{background:linear-gradient(90deg,rgba(176,78,255,.55),rgba(255,79,163,.3));color:#fff;border:1px solid rgba(255,255,255,.12)}
+.side .h{font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--text3);padding:10px 9px 3px}
+.side .gi{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;font-size:8px;font-weight:900;color:#fff;margin-right:6px}
+.main{padding:14px}
+.main h4{margin:0;font-size:17px;font-weight:800}
+.main .s{color:var(--text3);font-size:10.5px;margin:2px 0 10px}
+.rec{display:flex;justify-content:space-between;gap:12px;padding:14px;border-radius:12px;border:1px solid var(--line2);background:linear-gradient(135deg,#16141f,#121216)}
+.rec .gm{display:flex;align-items:center;gap:9px;margin:6px 0 9px}
+.rec .gm i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;background:linear-gradient(135deg,#a35bff,#2fc6ff)}
+.rec .gm b{font-size:13.5px;display:block}
+.rec .gm small{color:var(--text3);font-size:10px}
+.rec .hint{color:var(--text2);font-size:10.5px;margin-bottom:8px}
+.rec .chip{font-size:9.5px;padding:3px 8px;background:var(--solid3)}
+.ring{flex:none;width:92px;height:92px;border-radius:50%;border:3px solid var(--rec);display:grid;place-items:center;align-self:center;position:relative;box-shadow:0 0 24px -6px rgba(255,61,90,.7)}
+.ring::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid var(--line2)}
+.ring b{font-size:10px;letter-spacing:.06em;text-align:center;line-height:1.5}
+.ring b::before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--rec);margin:0 auto 4px;animation:blink 1.6s infinite}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.tiles div{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:var(--solid)}
+.tiles small{display:block;font-size:8.5px;font-weight:800;letter-spacing:.08em;color:var(--text3)}
+.tiles b{font-size:12.5px}
+.saved{display:flex;align-items:center;gap:9px;margin-top:10px;padding:8px 11px;border-radius:10px;background:var(--solid);border:1px solid rgba(61,220,151,.35);animation:saved 6s ease-in-out infinite}
+.saved i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(61,220,151,.16);color:var(--green)}
+.saved small{color:var(--text3);font-size:10px;display:block}
+@keyframes saved{0%,15%{opacity:0;transform:translateY(6px)}25%,80%{opacity:1;transform:none}92%,100%{opacity:0}}
 
-/* ── Stats ── */
-section{padding:72px 0}
-.eyebrow{color:var(--purple);font-size:12.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin:0 0 10px}
-h2{font-size:clamp(28px,3.6vw,42px);line-height:1.12;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
-.sub{color:var(--text2);max-width:640px;margin:0 0 40px;font-size:17px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.stat{position:relative;padding:26px 24px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden;transition:border-color .25s,transform .25s}
-.stat:hover{border-color:rgba(195,75,255,.45);transform:translateY(-3px)}
-.stat::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(195,75,255,.22),transparent 70%)}
-.stat .n{font-size:clamp(36px,4vw,50px);font-weight:800;letter-spacing:-.03em;line-height:1}
-.stat .l{margin-top:10px;font-weight:700}
-.stat .d{color:var(--text3);font-size:14px;margin-top:4px}
+/* ── Abschnitte ── */
+section{padding:64px 0}
+.head{margin-bottom:32px}
+.head .lbl{color:var(--accent);margin:0 0 8px}
+h2{font-size:clamp(28px,3.5vw,40px);line-height:1.12;letter-spacing:-.025em;margin:0 0 12px;font-weight:800}
+.sub{color:var(--text2);max-width:660px;margin:0;font-size:16.5px}
+.card{padding:22px;border-radius:14px;background:var(--solid);border:1px solid var(--line2);transition:border-color .2s,background .2s}
+.card:hover{border-color:rgba(176,78,255,.45);background:#1c1b21}
 
-/* Vergleichsbalken */
-.compare{margin-top:18px;padding:26px 24px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
-.compare h3{margin:0 0 4px;font-size:17px}
-.compare p{margin:0 0 20px;color:var(--text3);font-size:14px}
-.bar{display:grid;grid-template-columns:200px 1fr 90px;gap:16px;align-items:center;margin:12px 0}
+/* Download-Zähler */
+.counter{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;padding:26px 30px;border-radius:16px;border:1px solid rgba(176,78,255,.35);background:linear-gradient(135deg,rgba(176,78,255,.14),rgba(255,79,163,.06) 60%,transparent),var(--solid)}
+.counter .n{font-size:clamp(40px,5vw,60px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.counter .n.bump{animation:bump .6s}
+@keyframes bump{40%{transform:scale(1.06);filter:brightness(1.4)}}
+.counter p{margin:4px 0 0;color:var(--text2);font-size:15px}
+.counter .lbl{display:flex;align-items:center;gap:8px;color:var(--green)}
+
+/* Kacheln wie in der App */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat .lbl{margin-bottom:8px}
+.stat .n{font-size:clamp(26px,2.8vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.stat .d{color:var(--text3);font-size:13.5px;margin-top:8px;line-height:1.5}
+.compare{margin-top:12px}
+.compare h3{margin:0 0 4px;font-size:16px}
+.compare p{margin:0 0 18px;color:var(--text3);font-size:14px}
+.bar{display:grid;grid-template-columns:210px 1fr 90px;gap:16px;align-items:center;margin:10px 0}
 .bar .name{font-weight:700;font-size:14px}
-.bar .track{height:14px;border-radius:99px;background:rgba(255,255,255,.05);overflow:hidden}
+.bar .track{height:12px;border-radius:99px;background:var(--solid3);overflow:hidden}
 .bar .fill{height:100%;border-radius:99px;width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
 .bar .val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-.bar.us .fill{background:var(--grad);box-shadow:0 0 18px rgba(195,75,255,.7)}
-.bar.them .fill{background:linear-gradient(90deg,#4b4a5e,#6a6880)}
+.bar.us .fill{background:var(--grad)}
+.bar.them .fill{background:#4a4a52}
 .bar.them .name,.bar.them .val{color:var(--text2)}
 
-/* ── Schritte ── */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
-.step{padding:26px 24px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
-.step .num{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(124,92,255,.15);border:1px solid rgba(124,92,255,.4);font-weight:800;color:#d9cfff;margin-bottom:16px}
-.step h3{margin:0 0 6px;font-size:18px}
-.step p{margin:0;color:var(--text2);font-size:15px}
-kbd{display:inline-block;padding:1px 8px;border-radius:6px;background:#1b1a2b;border:1px solid var(--line2);border-bottom-width:3px;font:700 13px/1.5 "Segoe UI",system-ui;color:#fff}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.num{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--grad);font-weight:800;margin-bottom:14px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--text2);font-size:14.5px}
 
-/* ── Funktionen ── */
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.feat{padding:24px;border-radius:18px;background:var(--card);border:1px solid var(--line);transition:border-color .25s,transform .25s,background .25s}
-.feat:hover{border-color:rgba(195,75,255,.4);transform:translateY(-3px);background:rgba(28,24,46,.8)}
-.ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;margin-bottom:16px;background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(255,79,163,.18));border:1px solid rgba(195,75,255,.35);color:#e6dcff}
-.ico svg{width:22px;height:22px}
-.feat h3{margin:0 0 6px;font-size:17px}
-.feat p{margin:0;color:var(--text2);font-size:14.5px}
-.feat .tag{display:inline-block;margin-top:12px;padding:2px 9px;border-radius:99px;background:rgba(52,211,153,.12);color:#8ff0c8;font-size:11.5px;font-weight:700}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.feat{display:flex;gap:14px;align-items:flex-start}
+.ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--solid3);color:#d8c2ff;flex:none}
+.ico svg{width:20px;height:20px}
+.tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(61,220,151,.14);color:var(--green);font-size:11px;font-weight:700;vertical-align:2px}
 
-/* ── Pipeline ── */
-.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:0;align-items:stretch;margin-top:8px}
-.node{position:relative;padding:20px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:center;margin:0 10px}
-.node:not(:last-child)::after{content:"";position:absolute;right:-21px;top:50%;width:22px;height:2px;background:var(--grad)}
-.node b{display:block;font-size:15px;margin:8px 0 4px}
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.node{position:relative;text-align:center;padding:18px 14px}
+.node:not(:last-child)::after{content:"";position:absolute;right:-13px;top:50%;width:14px;height:2px;background:var(--grad)}
+.node b{display:block;font-size:14.5px;margin:8px 0 4px}
 .node small{color:var(--text3);font-size:12.5px;line-height:1.4;display:block}
-.node .chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.05em}
-.chip.gpu{background:rgba(56,217,245,.14);color:#8ee9fb}
-.chip.cpu{background:rgba(255,255,255,.08);color:var(--text2)}
-.chip.ssd{background:rgba(52,211,153,.14);color:#8ff0c8}
+.node .chip{font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:2px 9px}
+.chip.gpu{background:rgba(61,200,230,.14);color:var(--cyan)}
+.chip.ssd{background:rgba(61,220,151,.14);color:var(--green)}
 
-/* ── Neu & Einrichten ── */
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.panel{padding:28px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
-.panel h3{margin:0 0 16px;font-size:20px;display:flex;align-items:center;gap:10px}
-.panel h3 .v{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--grad);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .card{padding:26px}
+.two h3{display:flex;align-items:center;gap:10px;font-size:19px;margin-bottom:14px}
+.v{font-size:12px;padding:2px 10px;border-radius:99px;background:var(--grad);color:#fff}
 .news{list-style:none;margin:0;padding:0}
-.news li{position:relative;padding:10px 0 10px 30px;border-top:1px solid var(--line);color:var(--text2)}
+.news li{position:relative;padding:9px 0 9px 24px;border-top:1px solid var(--line);color:var(--text2);font-size:15px}
 .news li:first-child{border-top:0}
-.news li::before{content:"";position:absolute;left:4px;top:18px;width:10px;height:10px;border-radius:3px;background:var(--grad);box-shadow:0 0 10px rgba(195,75,255,.7)}
+.news li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:9px;border-radius:3px;background:var(--grad)}
 .setup{margin:0;padding:0;list-style:none;counter-reset:n}
-.setup li{counter-increment:n;position:relative;padding:10px 0 10px 42px;color:var(--text2)}
-.setup li::before{content:counter(n);position:absolute;left:0;top:9px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(124,92,255,.15);border:1px solid rgba(124,92,255,.4);color:#d9cfff;font-weight:800;font-size:13px}
+.setup li{counter-increment:n;position:relative;padding:8px 0 8px 40px;color:var(--text2);font-size:15px}
+.setup li::before{content:counter(n);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--solid3);color:var(--text);font-weight:800;font-size:13px}
 .setup b{color:var(--text)}
-code{background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;font-size:14px;color:#fff}
+code{background:var(--solid3);padding:2px 7px;border-radius:6px;font-size:14px;color:#fff}
 
-/* ── Abschluss ── */
-.final{text-align:center;padding:70px 24px;border-radius:26px;position:relative;overflow:hidden;border:1px solid rgba(195,75,255,.3);
-  background:radial-gradient(600px 300px at 50% 0%,rgba(195,75,255,.28),transparent 70%),linear-gradient(180deg,#130f24,#0b0a14)}
-.final img{width:84px;height:84px;filter:drop-shadow(0 0 30px rgba(160,80,255,.7))}
-.final h2{margin-top:16px}
-.final .sub{margin:0 auto 28px}
-footer{padding:36px 0 50px;color:var(--text3);font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:26px}
+.final{text-align:center;padding:60px 24px;border-radius:18px;border:1px solid rgba(176,78,255,.35);background:radial-gradient(520px 240px at 50% 0%,rgba(176,78,255,.22),transparent 70%),var(--solid)}
+.final img{width:72px;height:72px}
+.final h2{margin-top:14px}
+.final .sub{margin:0 auto 26px}
+.final .cta{justify-content:center;margin:0}
+footer{padding:30px 0 44px;color:var(--text3);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:24px}
+footer a{color:var(--text2);text-decoration:none;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+footer a:hover{color:var(--text)}
 
-/* Einblenden beim Scrollen */
-.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
 .rv.in{opacity:1;transform:none}
 
-@media (max-width:960px){
+@media (max-width:980px){
   .hero .wrap{grid-template-columns:1fr}
-  .hero-art{padding:10px 10px 30px 26px}
-  .stats,.features,.steps{grid-template-columns:1fr 1fr}
-  .pipe{grid-template-columns:1fr;gap:14px}
-  .node{margin:0}
-  .node:not(:last-child)::after{right:50%;top:auto;bottom:-15px;width:2px;height:16px}
+  .stats{grid-template-columns:1fr 1fr}
+  .features,.steps{grid-template-columns:1fr 1fr}
+  .pipe{grid-template-columns:1fr}
+  .node:not(:last-child)::after{right:50%;top:auto;bottom:-13px;width:2px;height:14px}
   .two{grid-template-columns:1fr}
-  .nav-links{display:none}
-  nav .btn{margin-left:auto}
+  nav .wrap{grid-template-columns:auto 1fr}
+  nav .status{display:none}
+  .nav-r a.lnk{display:none}
+  .counter{grid-template-columns:1fr;gap:14px}
 }
-@media (max-width:600px){
+@media (max-width:620px){
   .stats,.features,.steps{grid-template-columns:1fr}
   .bar{grid-template-columns:1fr 70px;gap:6px 12px}
   .bar .name{grid-column:1/-1}
-  .mock-body{grid-template-columns:70px 1fr}
-  .hero{padding-top:52px}
-  section{padding:56px 0}
-  .keys{left:-14px}
-  .mock-bar .t{display:none}
+  .app-body{grid-template-columns:1fr}
+  .side{display:none}
+  .tiles{grid-template-columns:1fr 1fr}
+  .hero{padding-top:44px}
+  section{padding:48px 0}
 }
-.mock-bar .t{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<div class="bg-glow"></div><div class="grid-bg"></div>
 
 <nav><div class="wrap">
   <a class="brand" href="#top"><img src="/logo.png" alt="">Clips Flow</a>
-  <div class="nav-links"><a href="#leistung">Leistung</a><a href="#funktionen">Funktionen</a><a href="#technik">Technik</a><a href="#einrichten">Einrichten</a><a class="gh" href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>GitHub</a></div>
-  <a class="btn" href="/download/ClipsFlow-Setup.exe" download>Download</a>
+  <a class="status" href="#downloads"><span class="live"></span><b data-dl>{{DOWNLOADS}}</b> Downloads</a>
+  <div class="nav-r">
+    <a class="lnk" href="#leistung">Leistung</a>
+    <a class="lnk" href="#funktionen">Funktionen</a>
+    <a class="lnk" href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn" href="/download/ClipsFlow-Setup.exe" download>Download</a>
+  </div>
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
   <div>
-    <a class="pill" href="#neu"><b>NEU</b> Version {{VERSION}} – beste Qualität automatisch, ohne was einzustellen</a>
+    <div class="state lbl"><span class="dot"></span>Version {{VERSION}} · aufnahmebereit</div>
     <h1>Deine besten Momente.<br><span class="grad-text">Null Ballast.</span></h1>
     <p class="lead">Clips Flow läuft unsichtbar im Hintergrund, erkennt jedes Spiel auf deinem PC und speichert mit einem Tastendruck die letzten Minuten – in Top-Qualität, bis 240 FPS, mit eigenem Profil pro Spiel.</p>
     <div class="cta">
-      <a class="btn" href="/download/ClipsFlow-Setup.exe" download>
+      <a class="btn big" href="/download/ClipsFlow-Setup.exe" download>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-        Clips Flow {{VERSION}} herunterladen
+        Herunterladen · {{SIZE_MB}} MB
       </a>
-      <a class="btn ghost" href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Quellcode auf GitHub</a>
+      <a class="btn ghost big" href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener"><svg class="ghi" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Quellcode</a>
     </div>
-    <div class="meta">
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Windows 10 / 11</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>{{SIZE_MB}} MB</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Keine Werbung, kein Konto</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Automatische Updates</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Open Source (MIT)</span>
+    <div class="chips">
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Windows 10 / 11</span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Kein Konto, keine Werbung</span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Automatische Updates</span>
+      <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>Open Source (MIT)</span>
     </div>
   </div>
-  <div class="hero-art" aria-hidden="true">
-    <div class="mock">
-      <div class="mock-bar"><img src="/logo.png" alt=""><span class="t">Clips <span class="grad-text">Flow</span></span>
-        <span class="live"><span class="dot"></span>Puffer 300 s · aufnahmebereit</span></div>
-      <div class="mock-body">
-        <div class="mock-side"><i class="on"></i><i></i><i></i><i style="margin-top:14px;height:18px;width:70%"></i><i style="height:18px;width:80%"></i></div>
-        <div class="mock-main">
-          <div class="mock-feat"><div class="lbl"><small>★ NEUESTER CLIP</small><b>Clutch 1v3</b></div></div>
-          <div class="mock-cards"><div></div><div></div><div></div></div>
-        </div>
-      </div>
-      <div class="toast"><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5 9-10"/></svg></span><span><b>Clip gespeichert</b><small>30 s · in 0,9 s fertig</small></span></div>
+
+  <div class="app" aria-hidden="true">
+    <div class="app-bar">
+      <span class="t"><img src="/logo.png" alt="">Clips Flow</span>
+      <span class="g"><i></i>Fortnite</span>
+      <span class="w"><span>—</span><span>☐</span><span>✕</span></span>
     </div>
-    <div class="keys"><span>Q</span><span class="down">W</span><span>E</span><span class="down">A</span><span>S</span><span>D</span></div>
+    <div class="app-body">
+      <div class="side">
+        <span>Clips <small>70</small></span>
+        <span class="on">Aufnahme</span>
+        <span>Geteilt</span>
+        <span>Spielprofile</span>
+        <div class="h">SPIELE</div>
+        <span><span><i class="gi" style="background:#222">RR</i>Rob Run</span><small>68</small></span>
+        <span><span><i class="gi" style="background:linear-gradient(135deg,#a35bff,#2fc6ff)">F</i>Fortnite</span><small>2</small></span>
+      </div>
+      <div class="main">
+        <h4>Aufnahme</h4>
+        <div class="s">Clips Flow erkennt dein Spiel automatisch und puffert im Hintergrund.</div>
+        <div class="rec">
+          <div>
+            <div class="lbl" style="font-size:9px;display:flex;align-items:center;gap:6px"><span style="width:6px;height:6px;border-radius:50%;background:var(--rec)"></span>Puffert</div>
+            <div class="gm"><i>F</i><span><b>Fortnite</b><small>Profil aktiv · 144 FPS</small></span></div>
+            <div class="hint">Drück <kbd style="font-size:10px;padding:0 6px">F8</kbd> um die letzten <b>5 Minuten</b> zu speichern</div>
+            <div class="chips"><span class="chip">144 FPS · Verlustfrei</span><span class="chip">Mikro an</span><span class="chip">Sound: Pling</span></div>
+          </div>
+          <div class="ring"><b>CLIP</b></div>
+        </div>
+        <div class="tiles">
+          <div><small>PUFFER</small><b>300 s</b></div>
+          <div><small>QUALITÄT</small><b>1080p · 144</b></div>
+          <div><small>ENCODER</small><b>NVENC</b></div>
+          <div><small>STATUS</small><b style="color:var(--green)">Läuft</b></div>
+        </div>
+        <div class="saved"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5 9-10"/></svg></i><span><b>Clip gespeichert</b><small>letzte 30 s · in 0,9 s fertig</small></span></div>
+      </div>
+    </div>
   </div>
 </div></header>
 
 <main>
-<section id="leistung"><div class="wrap">
-  <p class="eyebrow rv">Leistung</p>
-  <h2 class="rv">Gebaut, um nicht aufzufallen.</h2>
-  <p class="sub rv">Komplett in Rust geschrieben, ohne Browser-Oberfläche und ohne FFmpeg im Hintergrund. Die schwere Arbeit macht deine Grafikkarte – deine CPU bleibt fürs Spiel frei. Alle Werte neu gemessen im Dezember 2026 mit Version 0.6.9 auf einem echten Gaming-PC (RTX 2060, 1080p, 12 Threads).</p>
-  <div class="stats">
-    <div class="stat rv"><div class="n grad-text">~1,5 %</div><div class="l">CPU bei 144 FPS</div><div class="d">dauerhaft aufnehmen in 1080p mit 144 FPS, inkl. Ton und Einblendungen – mit 60 FPS nur 0,5 %</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="144" data-suffix=" FPS">144 FPS</div><div class="l">auf dem Video-Chip</div><div class="d">kodiert auf einem extra Bauteil der Grafikkarte – im Test 0 % Last fürs Spiel. Die ~30 % „GPU“ im Task-Manager sind genau dieser Chip.</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="25" data-prefix="~" data-suffix=" MB">~25 MB</div><div class="l">RAM im Hintergrund</div><div class="d">so viel zeigt der Task-Manager, während Clips Flow im Tray mit 5 Minuten Puffer aufnimmt</div></div>
-    <div class="stat rv"><div class="n grad-text">0 %</div><div class="l">CPU im Tray</div><div class="d">Fenster zu = nichts wird gezeichnet, das Programm schläft, bis du es brauchst</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="20" data-prefix="~" data-suffix=" s">~20 s</div><div class="l">einmaliger Leistungstest</div><div class="d">danach stellt Clips Flow die beste Qualität selbst ein – und regelt im Spiel nach, falls es mal ruckelt</div></div>
-    <div class="stat rv"><div class="n grad-text">&lt; 1 s</div><div class="l">bis der Clip fertig ist</div><div class="d">Taste drücken, Ton hören, Clip liegt als MP4 im Ordner</div></div>
-    <div class="stat rv"><div class="n grad-text">{{SIZE_MB}} MB</div><div class="l">ein einziges Programm</div><div class="d">kein Installer-Ballast, keine Zusatzdienste, keine Laufzeit-Pakete</div></div>
-    <div class="stat rv"><div class="n grad-text" data-count="5" data-suffix=" Min">5 Min</div><div class="l">Replay-Puffer</div><div class="d">liegt auf der SSD statt im RAM – deshalb bleibt der Speicher klein</div></div>
-    <div class="stat rv"><div class="n grad-text">0</div><div class="l">Werbung, Tracker, Konten</div><div class="d">deine Clips bleiben auf deinem PC und deinem eigenen Server</div></div>
+<section id="downloads" style="padding-top:8px"><div class="wrap">
+  <div class="counter rv">
+    <div>
+      <div class="lbl"><span class="live"></span>Live</div>
+      <div class="n grad-text" data-dl>{{DOWNLOADS}}</div>
+    </div>
+    <p>Mal wurde Clips Flow schon heruntergeladen. Die Zahl zählt live mit – jedes Mal, wenn jemand den Installer lädt. Automatische Updates zählen nicht mit.</p>
+    <a class="btn big" href="/download/ClipsFlow-Setup.exe" download>Mitmachen</a>
   </div>
-  <div class="compare rv" id="cmp">
+</div></section>
+
+<section id="leistung"><div class="wrap">
+  <div class="head">
+    <p class="lbl rv">Leistung</p>
+    <h2 class="rv">Gebaut, um nicht aufzufallen.</h2>
+    <p class="sub rv">Komplett in Rust, ohne Browser-Oberfläche und ohne FFmpeg. Die schwere Arbeit macht deine Grafikkarte – deine CPU bleibt fürs Spiel frei. Gemessen auf einem echten Gaming-PC (RTX 2060, 1080p, 12 Threads).</p>
+  </div>
+  <div class="stats">
+    <div class="card stat rv"><div class="lbl">CPU · 144 FPS</div><div class="n">~1,5 %</div><div class="d">dauerhaft aufnehmen in 1080p, mit Ton und Einblendungen – bei 60 FPS nur 0,5 %</div></div>
+    <div class="card stat rv"><div class="lbl">RAM · Hintergrund</div><div class="n">~25 MB</div><div class="d">so viel zeigt der Task-Manager, während Clips Flow im Tray puffert</div></div>
+    <div class="card stat rv"><div class="lbl">Speichern</div><div class="n">&lt; 1 s</div><div class="d">Taste drücken, Ton hören – der Clip liegt als MP4 im Ordner</div></div>
+    <div class="card stat rv"><div class="lbl">Programm</div><div class="n">{{SIZE_MB}} MB</div><div class="d">eine einzige Datei – keine Zusatzdienste, keine Laufzeit-Pakete</div></div>
+    <div class="card stat rv"><div class="lbl">Tray</div><div class="n">0 %</div><div class="d">Fenster zu = nichts wird gezeichnet, das Programm schläft</div></div>
+    <div class="card stat rv"><div class="lbl">Encoder</div><div class="n">GPU</div><div class="d">kodiert auf dem Video-Chip der Grafikkarte – kostet keine Spiel-FPS</div></div>
+    <div class="card stat rv"><div class="lbl">Replay-Puffer</div><div class="n">bis 5 Min</div><div class="d">auf der SSD neben deinen Clips – oder auf Wunsch im RAM (max. 0,8 GB)</div></div>
+    <div class="card stat rv"><div class="lbl">Werbung · Tracker</div><div class="n">0</div><div class="d">deine Clips bleiben auf deinem PC und deinem eigenen Server</div></div>
+  </div>
+  <div class="card compare rv" id="cmp">
     <h3>Arbeitsspeicher bei 5 Minuten Replay-Puffer</h3>
-    <p>1080p · 60 FPS · 50 Mbit/s. Recorder, die den Puffer im RAM halten, brauchen allein dafür rund 1,9 GB – plus Programm.</p>
-    <div class="bar us"><span class="name">Clips Flow</span><div class="track"><div class="fill" data-w="2"></div></div><span class="val">~25 MB</span></div>
+    <p>1080p · 60 FPS · 50 Mbit/s. Recorder, die den kompletten Puffer im RAM halten, brauchen allein dafür rund 1,9 GB.</p>
+    <div class="bar us"><span class="name">Clips Flow (Standard)</span><div class="track"><div class="fill" data-w="2"></div></div><span class="val">~25 MB</span></div>
+    <div class="bar us"><span class="name">Clips Flow (RAM-Puffer)</span><div class="track"><div class="fill" data-w="40"></div></div><span class="val">≤ 0,8 GB</span></div>
     <div class="bar them"><span class="name">Puffer im RAM (gerechnet)</span><div class="track"><div class="fill" data-w="100"></div></div><span class="val">~2 GB+</span></div>
   </div>
 </div></section>
 
 <section id="ablauf"><div class="wrap">
-  <p class="eyebrow rv">So einfach</p>
-  <h2 class="rv">Drei Schritte. Dann vergisst du es.</h2>
-  <p class="sub rv">Einmal einrichten, danach läuft alles von selbst – auch nach Updates und Neustarts.</p>
+  <div class="head">
+    <p class="lbl rv">So einfach</p>
+    <h2 class="rv">Drei Schritte. Dann vergisst du es.</h2>
+    <p class="sub rv">Einmal einrichten, danach läuft alles von selbst – auch nach Updates und Neustarts.</p>
+  </div>
   <div class="steps">
-    <div class="step rv"><div class="num">1</div><h3>Spiel starten</h3><p>Egal ob Steam, Epic oder sonstwo – Clips Flow erkennt das Spiel, nimmt dessen Profil und schneidet die letzten Minuten mit. Ohne Spiel: keine Aufnahme, keine Last.</p></div>
-    <div class="step rv"><div class="num">2</div><h3>Taste drücken</h3><p>Etwas Krasses passiert? <kbd>F8</kbd> drücken (frei wählbar). Ein kurzer Sound bestätigt – der Clip ist gespeichert.</p></div>
-    <div class="step rv"><div class="num">3</div><h3>Link teilen</h3><p>Rechtsklick auf den Clip → <b>Link erstellen</b>. Der Clip wird hochgeladen und spielt direkt in Discord &amp; Co. ab.</p></div>
+    <div class="card rv"><div class="num">1</div><h3>Spiel starten</h3><p>Steam, Epic oder sonstwo – Clips Flow erkennt das Spiel und nimmt dessen Profil. Ohne Spiel: keine Aufnahme, keine Last.</p></div>
+    <div class="card rv"><div class="num">2</div><h3>Taste drücken</h3><p>Etwas Krasses passiert? <kbd>F8</kbd> drücken (frei wählbar). Ein kurzer Sound bestätigt – der Clip ist gespeichert.</p></div>
+    <div class="card rv"><div class="num">3</div><h3>Link teilen</h3><p>Rechtsklick auf den Clip → <b>Link erstellen</b>. Der Clip spielt direkt in Discord &amp; Co. ab.</p></div>
   </div>
 </div></section>
 
 <section id="funktionen"><div class="wrap">
-  <p class="eyebrow rv">Funktionen</p>
-  <h2 class="rv">Alles, was du brauchst. Nichts, was nervt.</h2>
-  <p class="sub rv">Kein Feed, keine Abos, keine Pop-ups – nur ein richtig guter Recorder.</p>
+  <div class="head">
+    <p class="lbl rv">Funktionen</p>
+    <h2 class="rv">Alles, was du brauchst. Nichts, was nervt.</h2>
+    <p class="sub rv">Kein Feed, keine Abos, keine Pop-ups – nur ein richtig guter Recorder.</p>
+  </div>
   <div class="features">
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><path d="m10 12 1.5 1.5L14.5 10"/></svg></div><h3>Beste Qualität automatisch</h3><p>Ein kurzer Test beim ersten Start – danach nimmt Clips Flow die beste Qualität, die deinen PC kaum belastet. Ruckelt es im Spiel, regelt es selbst nach. Du musst nichts einstellen.</p><span class="tag">Neu</span></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div><h3>Temp-Clips</h3><p>Zweite Taste (<kbd>Shift</kbd>+<kbd>F8</kbd>) für Momente, die du nur kurz zeigen willst – der Clip löscht sich nach 24 Stunden von selbst. Behalten? Ein Rechtsklick.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L5 21"/></svg></div><h3>Echte Spiel-Icons</h3><p>Das Icon kommt direkt aus der Spiel-Datei. Kein Spiel im Vordergrund? Dann landet der Clip sauber unter „Desktop“.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div><h3>Replay-Puffer</h3><p>Speichert rückwirkend die letzten 10 Sekunden bis 5 Minuten – du drückst erst, nachdem es passiert ist.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M7 12h4M9 10v4M15 11h.01M18 13h.01"/></svg></div><h3>Erkennt jedes Spiel</h3><p>Steam, Epic, Riot, Roblox oder die Spieleliste von Windows – Clips Flow findet alles, was du installiert hast, und nimmt nur auf, wenn du spielst.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></div><h3>Spielprofile</h3><p>Jedes Spiel mit eigenen Einstellungen – FPS, Qualität, Clip-Länge, Tonspuren. Startet das Spiel, wechselt Clips Flow automatisch.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="7" y="8" width="10" height="6" rx="1"/><path d="M8 21h8"/></svg></div><h3>Nur das Spiel aufnehmen</h3><p>Statt des ganzen Monitors nur das Spiel-Fenster – Discord, Benachrichtigungen und Pop-ups landen nie im Clip.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/></svg></div><h3>Getrennte Tonspuren</h3><p>Spur 1 Spiel + Mikro, Spur 2 nur Spiel, Spur 3 nur Mikro – perfekt zum Schneiden in Premiere oder DaVinci.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Bis 240 FPS</h3><p>30, 60, 120, 165 oder 240 FPS – oder jeder eigene Wert dazwischen. Flüssig wie dein Monitor.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div><h3>Grafikkarten-Encoder</h3><p>NVIDIA, AMD und Intel – kodiert direkt auf der GPU, mit Qualitätsstufe bis „verlustfrei“.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="m8 12-3 0M19 12h-3M7 10l-2 2 2 2M17 10l2 2-2 2"/></svg></div><h3>Stretched-Auflösung</h3><p>Spielst du 4:3 gestreckt? Clips werden scharf auf Vollbild gebracht – mit Lanczos-Skalierung und Nachschärfen.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></div><h3>Tastatur &amp; Maus im Clip</h3><p>WASD, Klicks und Mausbewegung leuchten live im Video auf. Drei Stile: Neon, Glas, Streamer.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5 3V8l-5 3"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></div><h3>Facecam</h3><p>Deine Webcam direkt im Clip – rund oder eckig, mit Neon-, HUD- oder Clean-Rahmen.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></div><h3>Rauschunterdrückung</h3><p>Lüfter, Brummen, Tastaturklackern – weg. KI-Filter fürs Mikro, kostet kaum Leistung.</p></div>
-    <div class="feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div><h3>Schneiden &amp; Teilen</h3><p>Clips in der App ansehen, kürzen, umbenennen – Rechtsklick → Link erstellen, in Discord einfügen, spielt sofort ab.</p></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><path d="m10 12 1.5 1.5L14.5 10"/></svg></div><div><h3>Beste Qualität automatisch</h3><p>Ein kurzer Test beim ersten Start, danach stellt Clips Flow alles selbst ein – und regelt nach, falls es ruckelt.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div><div><h3>Replay-Puffer</h3><p>Speichert rückwirkend die letzten 10 Sekunden bis 5 Minuten – du drückst erst, nachdem es passiert ist.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div><div><h3>Temp-Clips</h3><p><kbd>Shift</kbd>+<kbd>F8</kbd> für Momente, die du nur kurz zeigen willst – löscht sich nach 24 Stunden selbst.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M7 12h4M9 10v4M15 11h.01M18 13h.01"/></svg></div><div><h3>Erkennt jedes Spiel</h3><p>Steam, Epic, Riot, Roblox – mit echtem Spiel-Icon. Aufgenommen wird nur, wenn du spielst.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></div><div><h3>Spielprofile</h3><p>Jedes Spiel mit eigenen FPS, Qualität und Clip-Länge. Startet das Spiel, wechselt Clips Flow automatisch.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div><h3>Bis 240 FPS</h3><p>NVIDIA, AMD und Intel – kodiert direkt auf der GPU, mit Qualität bis „verlustfrei“.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><rect x="7" y="8" width="10" height="6" rx="1"/><path d="M8 21h8"/></svg></div><div><h3>Nur das Spiel aufnehmen</h3><p>Statt des ganzen Monitors nur das Spiel-Fenster – Benachrichtigungen landen nie im Clip.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="10" cy="18" r="1.6"/></svg></div><div><h3>Getrennte Tonspuren</h3><p>Spiel + Mikro, nur Spiel, nur Mikro – perfekt zum Schneiden in Premiere oder DaVinci.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></div><div><h3>Stretched-Auflösung</h3><p>Spielst du 4:3 gestreckt? Clips werden scharf auf Vollbild gebracht.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></div><div><h3>Tastatur, Maus &amp; Facecam</h3><p>WASD, Klicks und deine Webcam direkt im Clip – in mehreren Stilen.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></div><div><h3>Rauschunterdrückung</h3><p>Lüfter, Brummen, Tastaturklackern – weg. KI-Filter fürs Mikro, kostet kaum Leistung.</p></div></div>
+    <div class="card feat rv"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div><div><h3>Schneiden &amp; Teilen</h3><p>Clips ansehen, kürzen, umbenennen – Link erstellen, in Discord einfügen, spielt sofort ab.</p></div></div>
   </div>
 </div></section>
 
 <section id="technik"><div class="wrap">
-  <p class="eyebrow rv">Unter der Haube</p>
-  <h2 class="rv">Ein Weg ohne Umwege.</h2>
-  <p class="sub rv">Jedes Bild bleibt auf der Grafikkarte, bis es fertig kodiert ist. Kein Kopieren in den Arbeitsspeicher, kein Zwischenprogramm.</p>
+  <div class="head">
+    <p class="lbl rv">Unter der Haube</p>
+    <h2 class="rv">Ein Weg ohne Umwege.</h2>
+    <p class="sub rv">Jedes Bild bleibt auf der Grafikkarte, bis es fertig kodiert ist. Kein Kopieren in den Arbeitsspeicher, kein Zwischenprogramm.</p>
+  </div>
   <div class="pipe">
-    <div class="node rv"><span class="chip gpu">GPU</span><b>Spiel oder Monitor</b><small>Windows Graphics Capture, bis 240 FPS</small></div>
-    <div class="node rv"><span class="chip gpu">GPU</span><b>Shader</b><small>Farbumrechnung, Strecken, Einblendungen</small></div>
-    <div class="node rv"><span class="chip gpu">GPU</span><b>Encoder</b><small>NVENC / AMF / Quick Sync, H.264</small></div>
-    <div class="node rv"><span class="chip ssd">SSD</span><b>Ring-Puffer</b><small>fertige Pakete, nur die letzten Minuten</small></div>
-    <div class="node rv"><span class="chip cpu">CPU</span><b>MP4 in &lt; 1 s</b><small>eigener Schreiber, ohne Neu-Kodieren</small></div>
+    <div class="card node rv"><span class="chip gpu">GPU</span><b>Spiel oder Monitor</b><small>Windows Graphics Capture, bis 240 FPS</small></div>
+    <div class="card node rv"><span class="chip gpu">GPU</span><b>Shader</b><small>Farben, Skalieren, Einblendungen</small></div>
+    <div class="card node rv"><span class="chip gpu">GPU</span><b>Encoder</b><small>NVENC / AMF / Quick Sync, H.264</small></div>
+    <div class="card node rv"><span class="chip ssd">SSD / RAM</span><b>Ring-Puffer</b><small>nur die letzten Minuten</small></div>
+    <div class="card node rv"><span class="chip">CPU</span><b>MP4 in &lt; 1 s</b><small>eigener Schreiber, ohne Neu-Kodieren</small></div>
   </div>
 </div></section>
 
 <section id="neu"><div class="wrap">
   <div class="two">
-    <div class="panel rv">
+    <div class="card rv">
       <h3>Neu in <span class="v">{{VERSION}}</span></h3>
       <ul class="news">{{NOTES_HTML}}</ul>
     </div>
-    <div class="panel rv" id="einrichten">
+    <div class="card rv" id="einrichten">
       <h3>Einrichten</h3>
       <ol class="setup">
         <li>Installer starten. Windows warnt beim ersten Mal („Unbekannter Herausgeber“): <b>Weitere Informationen → Trotzdem ausführen</b>.</li>
@@ -347,18 +390,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
     <img src="/logo.png" alt="">
     <h2>Bereit für den nächsten <span class="grad-text">Clutch?</span></h2>
     <p class="sub">{{SIZE_MB}} MB, eine Minute Einrichtung – danach verpasst du keinen Moment mehr.</p>
-    <a class="btn" style="padding:15px 26px;font-size:16px;border-radius:14px" href="/download/ClipsFlow-Setup.exe" download>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-      Jetzt herunterladen
-    </a>
-    <a class="btn ghost" style="padding:15px 26px;font-size:16px;border-radius:14px;margin-left:8px" href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>GitHub</a>
+    <div class="cta">
+      <a class="btn big" href="/download/ClipsFlow-Setup.exe" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+        Jetzt herunterladen
+      </a>
+    </div>
   </div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
   <span>Clips Flow {{VERSION}} · veröffentlicht {{DATE}}</span>
-  <span>Gemacht mit Rust · keine Werbung · keine Tracker · <a href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Open Source auf GitHub</a></span>
+  <span>Gemacht mit Rust · keine Werbung · keine Tracker · <a href="https://github.com/Smokey-thc/ClipsFlow" target="_blank" rel="noopener"><svg class="ghi" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Open Source auf GitHub</a></span>
 </div></footer>
 
 <script>
@@ -366,17 +410,31 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
   var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){
     es.forEach(function(e){ if(!e.isIntersecting) return; var t=e.target; t.classList.add('in'); io.unobserve(t);
       if (t.id==='cmp') t.querySelectorAll('.fill').forEach(function(f){ f.style.width=f.dataset.w+'%'; });
-      var n=t.querySelector('[data-count]'); if(n) count(n);
     });
-  },{threshold:.2}) : null;
-  function count(el){
-    var end=+el.dataset.count, pre=el.dataset.prefix||'', suf=el.dataset.suffix||'', t0=null;
-    function step(ts){ if(!t0) t0=ts; var p=Math.min((ts-t0)/1100,1), v=Math.round(end*(1-Math.pow(1-p,3)));
-      el.textContent=pre+v+suf; if(p<1) requestAnimationFrame(step); }
+  },{threshold:.15}) : null;
+  document.querySelectorAll('.rv').forEach(function(el){ if(io) io.observe(el); else el.classList.add('in'); });
+  if(!io) document.querySelectorAll('.fill').forEach(function(f){ f.style.width=f.dataset.w+'%'; });
+
+  // live download counter
+  var els = document.querySelectorAll('[data-dl]');
+  var shown = parseInt((els[0].textContent||'0').replace(/\D/g,''),10) || 0;
+  var fmt = function(n){ return n.toLocaleString('de-DE'); };
+  function animate(to){
+    var from = shown, t0 = null;
+    function step(ts){ if(!t0) t0 = ts; var p = Math.min((ts-t0)/900,1), v = Math.round(from+(to-from)*(1-Math.pow(1-p,3)));
+      els.forEach(function(e){ e.textContent = fmt(v); }); if(p<1) requestAnimationFrame(step); }
     requestAnimationFrame(step);
+    els.forEach(function(e){ e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); });
+    shown = to;
   }
-  document.querySelectorAll('.rv').forEach(function(el){ if(io) io.observe(el); else { el.classList.add('in'); } });
-  if(!io){ document.querySelectorAll('.fill').forEach(function(f){ f.style.width=f.dataset.w+'%'; }); }
+  function poll(){
+    fetch('/api/stats',{cache:'no-store'}).then(function(r){ return r.json(); })
+      .then(function(d){ if(typeof d.downloads==='number' && d.downloads!==shown) animate(d.downloads); })
+      .catch(function(){});
+  }
+  els.forEach(function(e){ e.textContent = fmt(shown); });
+  setInterval(function(){ if(!document.hidden) poll(); }, 10000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) poll(); });
 })();
 </script>
 </body>

@@ -9,8 +9,12 @@ use axum::{
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashMap,
     path::PathBuf,
-    sync::Arc,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
     time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::{io::AsyncWriteExt, sync::Mutex};
@@ -50,8 +54,18 @@ struct AppState {
     cfg: Config,
     clips: Mutex<Vec<Clip>>,
     web_tx: tokio::sync::mpsc::UnboundedSender<(String, String)>,
+    downloads: AtomicU64,
+    // ip -> last counted download, so one person clicking twice counts once
+    recent_dl: std::sync::Mutex<HashMap<String, u64>>,
 }
 type S = Arc<AppState>;
+
+#[derive(Serialize, Deserialize, Default)]
+struct Stats {
+    downloads: u64,
+}
+
+const DOWNLOAD_REPEAT_SECS: u64 = 6 * 3600;
 
 fn data_dir() -> PathBuf {
     std::env::var("LIGHTCLIPS_DATA")
@@ -563,6 +577,7 @@ async fn index(State(s): State<S>) -> Html<String> {
             .replace("{{VERSION}}", &esc(if version.is_empty() { "–" } else { &version }))
             .replace("{{SIZE_MB}}", &mb)
             .replace("{{DATE}}", &date)
+            .replace("{{DOWNLOADS}}", &fmt_count(s.downloads.load(Ordering::SeqCst)))
             .replace("{{NOTES_HTML}}", if notes_html.is_empty() { "<li>Verbesserungen und Fehlerbehebungen</li>" } else { &notes_html }),
     )
 }
@@ -582,12 +597,67 @@ fn download_file(s: &S, name: &str) -> Option<PathBuf> {
     p.is_file().then_some(p)
 }
 
+/// A new download from a person: the installer, fetched by a browser (the app's own
+/// updater sends "ClipsFlow" as user agent), from the start, not again within 6 h.
+fn counts_as_download(s: &S, name: &str, req: &Request) -> bool {
+    let h = req.headers();
+    let hv = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).unwrap_or("");
+    if req.method() != axum::http::Method::GET || !name.ends_with(".exe") || hv("user-agent").starts_with("ClipsFlow") {
+        return false;
+    }
+    let range = hv("range");
+    if !range.is_empty() && !range.starts_with("bytes=0-") {
+        return false;
+    }
+    let ip = [hv("cf-connecting-ip"), hv("x-forwarded-for").split(',').next().unwrap_or("").trim()]
+        .into_iter()
+        .find(|v| !v.is_empty())
+        .unwrap_or("?")
+        .to_string();
+    let now = now();
+    let mut recent = s.recent_dl.lock().unwrap();
+    recent.retain(|_, t| now - *t < DOWNLOAD_REPEAT_SECS);
+    if recent.contains_key(&ip) {
+        return false;
+    }
+    recent.insert(ip, now);
+    true
+}
+
+fn count_download(s: &S) {
+    let n = s.downloads.fetch_add(1, Ordering::SeqCst) + 1;
+    let _ = write_json(&s.dir.join("stats.json"), &Stats { downloads: n });
+}
+
+async fn stats(State(s): State<S>) -> Response {
+    let body = Json(serde_json::json!({ "downloads": s.downloads.load(Ordering::SeqCst) }));
+    ([(header::CACHE_CONTROL, "no-store"), (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")], body).into_response()
+}
+
+/// 1234 -> "1.234"
+fn fmt_count(n: u64) -> String {
+    let d = n.to_string();
+    let mut out = String::new();
+    for (i, c) in d.chars().enumerate() {
+        if i > 0 && (d.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    out
+}
+
 async fn download(State(s): State<S>, Path(name): Path<String>, req: Request) -> Response {
     let Some(p) = download_file(&s, &name) else {
         return (StatusCode::NOT_FOUND, "Datei nicht gefunden").into_response();
     };
+    let counted = counts_as_download(&s, &name, &req);
     let mut res = ServeFile::new(p).oneshot(req).await.into_response();
-    if !name.contains('_') {
+    if counted && res.status().is_success() {
+        count_download(&s);
+    }
+    // .exe never cached by Cloudflare, otherwise downloads skip the server and the counter
+    if !name.contains('_') || name.ends_with(".exe") {
         res.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
     }
     if name.ends_with(".exe") {
@@ -704,7 +774,15 @@ async fn serve(dir: PathBuf) {
         let _ = web_tx.send((c.id.clone(), c.file.clone()));
     }
     tokio::spawn(web_worker(dir.clone(), web_rx));
-    let state: S = Arc::new(AppState { dir, cfg, clips: Mutex::new(clips), web_tx });
+    let downloads = read_json::<Stats>(&dir.join("stats.json")).unwrap_or_default().downloads;
+    let state: S = Arc::new(AppState {
+        dir,
+        cfg,
+        clips: Mutex::new(clips),
+        web_tx,
+        downloads: AtomicU64::new(downloads),
+        recent_dl: Default::default(),
+    });
 
     let app = Router::new()
         .route("/", get(index))
@@ -712,6 +790,7 @@ async fn serve(dir: PathBuf) {
         .route("/download/{name}", get(download))
         .route("/update/latest.json", get(update_manifest))
         .route("/api/health", get(|| async { "ok" }))
+        .route("/api/stats", get(stats))
         .route("/api/me", get(me))
         .route("/api/clips", get(list).post(upload))
         .route("/api/clips/chunk", post(upload_chunk))
@@ -725,6 +804,17 @@ async fn serve(dir: PathBuf) {
     let listener = tokio::net::TcpListener::bind(&bind).await.expect("Port belegt?");
     println!("LightClips Server läuft auf {bind}");
     axum::serve(listener, app).await.unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn count_format() {
+        assert_eq!(super::fmt_count(0), "0");
+        assert_eq!(super::fmt_count(999), "999");
+        assert_eq!(super::fmt_count(1234), "1.234");
+        assert_eq!(super::fmt_count(1234567), "1.234.567");
+    }
 }
 
 #[tokio::main]
