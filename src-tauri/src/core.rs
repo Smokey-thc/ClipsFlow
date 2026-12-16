@@ -53,7 +53,7 @@ pub fn core() -> &'static Core {
     CORE.get_or_init(Core::default)
 }
 
-fn rlog(msg: &str) {
+pub fn rlog(msg: &str) {
     recorder::log_line(&crate::paths::log_file(), msg);
 }
 
@@ -291,6 +291,9 @@ impl Core {
                         self.emit(Event::GameChanged(now));
                         last = now;
                     }
+                    if now.is_some_and(|g| g.id == "roblox") {
+                        crate::roblox::refresh();
+                    }
                     self.rec_tick();
                     ticks += 1;
                     if ticks.is_multiple_of(10) {
@@ -334,16 +337,18 @@ impl Core {
                 game = None;
             }
         }
-        Ok(Pending { at, secs: r.cfg.clip_seconds, game, native: r.native.clone(), temp })
+        let place = game.filter(|g| g.id == "roblox").and_then(|_| crate::roblox::current_name());
+        Ok(Pending { at, secs: r.cfg.clip_seconds, game, native: r.native.clone(), temp, place })
     }
 
     fn save_clip_now(&self, p: &Pending) -> Result<clips::LocalClip, String> {
         let _guard = self.saving.lock().unwrap_or_else(|e| e.into_inner());
-        let Pending { at, secs, game, ref native, temp } = *p;
+        let Pending { at, secs, game, ref native, temp, ref place } = *p;
         let s = self.settings();
         let clip_dir = settings::clip_dir(&s);
         let g = game.unwrap_or(crate::games::DESKTOP);
-        let out = clips::new_path(&clip_dir, g.name);
+        let name = place.as_deref().unwrap_or(g.name);
+        let out = clips::new_path(&clip_dir, name);
         let n = native.as_ref().ok_or("Der Replay-Puffer läuft gerade nicht.")?;
         let duration = n.save(secs, Some(at), &out)?;
         if let Err(e) = native::media::thumbnail(&out, &clips::thumb_path(&out)) {
@@ -351,7 +356,7 @@ impl Core {
         }
         let created = clips::now();
         let meta = clips::Meta {
-            title: format!("{} {}", g.name, if temp { "Temp-Clip" } else { "Clip" }),
+            title: format!("{name} {}", if temp { "Temp-Clip" } else { "Clip" }),
             game_id: g.id.to_string(),
             game: g.name.to_string(),
             duration,
@@ -368,18 +373,17 @@ impl Core {
         sound::saved(&s.sound_name, s.sound_volume, &settings::custom_sound());
     }
 
-    fn feedback_ok(&self, p: &Pending, duration: f64) {
+    fn feedback_ok(&self, p: &Pending) {
         let s = self.settings();
         if s.sound {
             self.play_saved_sound(&s);
         }
         if s.overlay {
-            let what = p.game.map(|g| g.name).unwrap_or(crate::games::DESKTOP.name);
-            let secs = (duration.round() as u32).max(1);
+            let what = p.place.as_deref().unwrap_or(p.game.map(|g| g.name).unwrap_or(crate::games::DESKTOP.name));
             if p.temp {
-                overlay::show("Temp-Clip gespeichert", &format!("{what} · letzte {secs} s · wird in 24 h gelöscht"), overlay::Kind::Ok, &s.overlay_pos);
+                overlay::show("Temp-Clip gespeichert", &format!("{what} · letzte {} s · wird in 24 h gelöscht", p.secs), overlay::Kind::Ok, &s.overlay_pos);
             } else {
-                overlay::show("Clip gespeichert", &format!("{what} · letzte {secs} Sekunden"), overlay::Kind::Ok, &s.overlay_pos);
+                overlay::show("Clip gespeichert", &format!("{what} · letzte {}", fmt_len(p.secs)), overlay::Kind::Ok, &s.overlay_pos);
             }
         }
     }
@@ -413,11 +417,10 @@ impl Core {
                 return;
             }
         };
+        // feedback right away; writing the MP4 can take a moment, an error replaces it
+        self.feedback_ok(&p);
         std::thread::spawn(move || match self.save_clip_now(&p) {
-            Ok(c) => {
-                self.feedback_ok(&p, c.duration);
-                self.emit(Event::ClipSaved(c));
-            }
+            Ok(c) => self.emit(Event::ClipSaved(c)),
             Err(e) => {
                 self.feedback_err(&e);
                 self.emit(Event::ClipError(e));
@@ -728,4 +731,6 @@ struct Pending {
     game: Option<games::Game>,
     native: Option<std::sync::Arc<native::NativeRecorder>>,
     temp: bool,
+    /// Roblox experience name, e.g. "Blox Fruits"
+    place: Option<String>,
 }

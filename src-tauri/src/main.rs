@@ -17,6 +17,7 @@ mod native;
 mod overlay;
 mod paths;
 mod recorder;
+mod roblox;
 mod settings;
 mod shell;
 mod single;

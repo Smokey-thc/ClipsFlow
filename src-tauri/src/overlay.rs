@@ -104,7 +104,8 @@ fn run(rx: mpsc::Receiver<Note>) {
         };
         RegisterClassW(&wc);
 
-        while let Ok(mut note) = rx.recv() {
+        let mut next: Option<Note> = None;
+        while let Some(mut note) = next.take().or_else(|| rx.recv().ok()) {
             while let Ok(n) = rx.try_recv() {
                 note = n;
             }
@@ -149,6 +150,13 @@ fn run(rx: mpsc::Receiver<Note>) {
             while IsWindow(hwnd) != 0 && GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
+                // e.g. an error right after "Clip gespeichert": show it now, not after the fade-out
+                if next.is_none() {
+                    if let Ok(n) = rx.try_recv() {
+                        next = Some(n);
+                        DestroyWindow(hwnd);
+                    }
+                }
             }
             *CUR.lock().unwrap() = None;
         }
